@@ -18,6 +18,8 @@ func selectAdapter(model ModelConfig) (Adapter, error) {
 		return geminiGenerateContentAdapter{}, nil
 	case "openai_compatible", "xai_responses":
 		return openAICompatibleAdapter{}, nil
+	case "openai_image":
+		return openAIImageAdapter{}, nil
 	case "xai_image":
 		return xaiImagineImageAdapter{}, nil
 	case "custom_json":
@@ -108,6 +110,8 @@ func AdapterDefaultCapabilities(model ModelConfig) ModelCapabilities {
 		caps.SupportsImageIn = true
 		caps.SupportsFileIn = true
 	case "xai_responses":
+		caps.SupportsImageIn = true
+	case "openai_image":
 		caps.SupportsImageIn = true
 	case "xai_image":
 		caps.SupportsImageIn = true

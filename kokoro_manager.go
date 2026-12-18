@@ -76,9 +76,10 @@ type kokoroManager struct {
 	appRoot   string
 	logf      func(string, string, string, ...any)
 
-	startMu sync.Mutex
-	mu      sync.Mutex
-	writeMu sync.Mutex
+	lifecycleMu sync.Mutex
+	startMu     sync.Mutex
+	mu          sync.Mutex
+	writeMu     sync.Mutex
 
 	commandFactory kokoroCommandFactory
 	cmd            *exec.Cmd
@@ -108,7 +109,13 @@ type kokoroManager struct {
 	everReady        bool
 	restartAttempted bool
 	closed           bool
+	enabled          bool
+	generation       uint64
+	disabled         chan struct{}
+	startCancel      context.CancelFunc
 }
+
+var errKokoroDisabled = errors.New("Kokoro speech is disabled")
 
 func newKokoroManager(appRoot string, logf func(string, string, string, ...any)) *kokoroManager {
 	root := strings.TrimSpace(appRoot)
@@ -122,6 +129,8 @@ func newKokoroManager(appRoot string, logf func(string, string, string, ...any))
 		state:     "not-started",
 		waiters:   map[string]chan kokoroipc.Message{},
 		streams:   map[string]*kokoroStream{},
+		enabled:   true,
+		disabled:  make(chan struct{}),
 	}
 	manager.commandFactory = func(helperPath, assetRoot, instanceID string) *exec.Cmd {
 		cmd := exec.Command(helperPath, "--assets", assetRoot, "--instance", instanceID)
@@ -197,11 +206,77 @@ func (m *kokoroManager) Status() kokoroRuntimeStatus {
 	}
 }
 
-func (m *kokoroManager) setUnavailable(state, message string) {
+func (m *kokoroManager) setStartupUnavailable(generation uint64, state, message string) {
 	m.mu.Lock()
+	defer m.mu.Unlock()
+	if !m.enabled || m.closed || m.generation != generation {
+		return
+	}
 	m.available = false
 	m.state = state
 	m.message = strings.TrimSpace(message)
+}
+
+// SetEnabled publishes the user's choice before any blocking process work.
+// Startup and crash recovery use the same gate, including work already queued.
+func (m *kokoroManager) SetEnabled(enabled bool) {
+	if m == nil {
+		return
+	}
+	m.lifecycleMu.Lock()
+	defer m.lifecycleMu.Unlock()
+	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return
+	}
+	if m.enabled != enabled {
+		m.enabled = enabled
+		m.generation++
+		if enabled {
+			m.disabled = make(chan struct{})
+			m.restartAttempted = false
+			m.everReady = false
+			m.state = "stopped"
+			m.message = "Speech is enabled. Kokoro will load in the background."
+		} else {
+			close(m.disabled)
+		}
+	}
+	generation := m.generation
+	cancel := m.startCancel
+	if !enabled {
+		m.intentionalStop = true
+		m.available = false
+		m.state = "stopping"
+		m.message = "Speech is disabled. Unloading Kokoro."
+	}
+	m.mu.Unlock()
+	if enabled {
+		return
+	}
+	if cancel != nil {
+		cancel()
+	}
+
+	// A cancelled startup releases startMu after cleaning up its own helper.
+	// The generation check prevents an older stop from affecting a later enable.
+	m.startMu.Lock()
+	defer m.startMu.Unlock()
+	m.mu.Lock()
+	shouldStop := m.closed || (!m.enabled && m.generation == generation)
+	m.mu.Unlock()
+	if !shouldStop {
+		return
+	}
+	m.stopProcess(true)
+	m.mu.Lock()
+	if !m.enabled && !m.running {
+		m.state = "disabled"
+		m.message = "Speech is disabled. Kokoro is unloaded."
+		m.handshakeReady = false
+		m.modelLoaded = false
+	}
 	m.mu.Unlock()
 }
 
@@ -224,6 +299,13 @@ func (m *kokoroManager) Start() error {
 	if m == nil {
 		return fmt.Errorf("Kokoro manager is unavailable")
 	}
+	m.mu.Lock()
+	generation := m.generation
+	m.mu.Unlock()
+	return m.startForGeneration(generation)
+}
+
+func (m *kokoroManager) startForGeneration(generation uint64) error {
 	m.startMu.Lock()
 	defer m.startMu.Unlock()
 
@@ -231,6 +313,14 @@ func (m *kokoroManager) Start() error {
 	if m.closed {
 		m.mu.Unlock()
 		return fmt.Errorf("Kokoro manager is closed")
+	}
+	if !m.enabled {
+		m.mu.Unlock()
+		return errKokoroDisabled
+	}
+	if m.generation != generation {
+		m.mu.Unlock()
+		return context.Canceled
 	}
 	if m.running {
 		m.mu.Unlock()
@@ -240,21 +330,32 @@ func (m *kokoroManager) Start() error {
 	m.intentionalStop = false
 	m.state = "checking"
 	m.message = "Checking local Kokoro assets."
+	startupCtx, cancelStartup := context.WithCancel(context.Background())
+	m.startCancel = cancelStartup
 	m.mu.Unlock()
+	defer func() {
+		cancelStartup()
+		m.mu.Lock()
+		m.startCancel = nil
+		m.mu.Unlock()
+	}()
 
 	_, helperPath, err := m.discoverPaths()
 	if err != nil {
-		m.setUnavailable("missing", err.Error())
+		m.setStartupUnavailable(generation, "missing", err.Error())
 		return err
 	}
 	helperPath, err = filepath.Abs(helperPath)
 	if err != nil {
-		m.setUnavailable("failed", "Kokoro helper path could not be resolved.")
+		m.setStartupUnavailable(generation, "failed", "Kokoro helper path could not be resolved.")
 		return err
 	}
 	assetRoot, err := filepath.Abs(m.assetRoot)
 	if err != nil {
 		assetRoot = m.assetRoot
+	}
+	if err := startupCtx.Err(); err != nil {
+		return err
 	}
 
 	if err := m.cleanupStaleHelper(helperPath); err != nil {
@@ -262,7 +363,7 @@ func (m *kokoroManager) Start() error {
 		// uncertain. A healthy helper already owned by this manager is reused by
 		// the m.running check above; cross-process helpers cannot be safely reused
 		// because their stdin/stdout IPC belongs to the owning AgentGO process.
-		m.setUnavailable("busy", "A previous Kokoro helper is still active; AgentGO did not load a second model.")
+		m.setStartupUnavailable(generation, "busy", "A previous Kokoro helper is still active; AgentGO did not load a second model.")
 		if m.logf != nil {
 			m.logf("system", "warning", "Kokoro prior-helper cleanup blocked startup: %v", err)
 		}
@@ -271,7 +372,7 @@ func (m *kokoroManager) Start() error {
 
 	instanceID, err := newKokoroInstanceID()
 	if err != nil {
-		m.setUnavailable("failed", "Could not create a Kokoro helper instance identifier.")
+		m.setStartupUnavailable(generation, "failed", "Could not create a Kokoro helper instance identifier.")
 		return err
 	}
 	factory := m.commandFactory
@@ -284,46 +385,67 @@ func (m *kokoroManager) Start() error {
 	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
-		m.setUnavailable("failed", "Could not open Kokoro helper input.")
+		m.setStartupUnavailable(generation, "failed", "Could not open Kokoro helper input.")
 		return err
 	}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		m.setUnavailable("failed", "Could not open Kokoro helper output.")
+		_ = stdin.Close()
+		m.setStartupUnavailable(generation, "failed", "Could not open Kokoro helper output.")
 		return err
 	}
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
-		m.setUnavailable("failed", "Could not open Kokoro helper diagnostics.")
+		_ = stdin.Close()
+		_ = stdout.Close()
+		m.setStartupUnavailable(generation, "failed", "Could not open Kokoro helper diagnostics.")
 		return err
 	}
 	controller, err := newAgenticProcessController(cmd)
 	if err != nil {
-		m.setUnavailable("failed", "Could not prepare Kokoro process containment.")
+		_ = stdin.Close()
+		_ = stdout.Close()
+		_ = stderr.Close()
+		m.setStartupUnavailable(generation, "failed", "Could not prepare Kokoro process containment.")
 		return err
 	}
+	launched := false
+	defer func() {
+		if !launched {
+			_ = stdin.Close()
+			_ = stdout.Close()
+			_ = stderr.Close()
+			_ = controller.Close()
+		}
+	}()
 
+	// Publish the process under the same lock as the enabled gate. A disable
+	// either prevents this launch or observes the helper and cancels it.
 	m.mu.Lock()
+	if !m.enabled || m.closed || m.generation != generation || startupCtx.Err() != nil {
+		m.mu.Unlock()
+		return context.Canceled
+	}
 	m.state = "starting"
 	m.message = "Starting the local Kokoro helper."
 	m.helperPath = helperPath
 	m.instanceID = instanceID
-	m.mu.Unlock()
 
 	if err := cmd.Start(); err != nil {
-		_ = controller.Close()
-		m.setUnavailable("failed", "Kokoro helper could not be started. Using system speech.")
+		m.mu.Unlock()
+		m.setStartupUnavailable(generation, "failed", "Kokoro helper could not be started. Using system speech.")
 		return err
 	}
 	if err := controller.AfterStart(cmd); err != nil {
+		m.mu.Unlock()
 		controller.Force(cmd)
-		_ = controller.Close()
-		m.setUnavailable("failed", "Kokoro helper containment could not be established. Using system speech.")
+		_ = cmd.Wait()
+		m.setStartupUnavailable(generation, "failed", "Kokoro helper containment could not be established. Using system speech.")
 		return err
 	}
+	launched = true
 
 	done := make(chan struct{})
-	m.mu.Lock()
 	m.cmd = cmd
 	m.stdin = stdin
 	m.controller = controller
@@ -347,36 +469,41 @@ func (m *kokoroManager) Start() error {
 	go m.stderrLoop(stderr)
 	go m.waitProcess(cmd, controller, done, instanceID)
 
-	ctx, cancel := context.WithTimeout(context.Background(), kokoroHandshakeTimeout)
+	ctx, cancel := context.WithTimeout(startupCtx, kokoroHandshakeTimeout)
 	defer cancel()
 	response, err := m.request(ctx, kokoroipc.Message{Type: "initialize", Protocol: kokoroipc.ProtocolVersion, InstanceID: instanceID})
 	if err != nil {
-		m.setUnavailable("failed", "Kokoro helper initialization failed. Using system speech.")
+		m.setStartupUnavailable(generation, "failed", "Kokoro helper initialization failed. Using system speech.")
 		m.stopProcess(false)
 		return fmt.Errorf("Kokoro initialization handshake: %w", err)
 	}
 	if response.Type != "ready" {
 		err := fmt.Errorf("unexpected Kokoro handshake response %q", response.Type)
-		m.setUnavailable("failed", "Kokoro helper returned an incompatible handshake. Using system speech.")
+		m.setStartupUnavailable(generation, "failed", "Kokoro helper returned an incompatible handshake. Using system speech.")
 		m.stopProcess(false)
 		return err
 	}
 	if response.Protocol != kokoroipc.ProtocolVersion {
 		err := fmt.Errorf("Kokoro helper protocol %d does not match AgentGO protocol %d", response.Protocol, kokoroipc.ProtocolVersion)
-		m.setUnavailable("incompatible", "Kokoro helper protocol is incompatible with this AgentGO version. Using system speech.")
+		m.setStartupUnavailable(generation, "incompatible", "Kokoro helper protocol is incompatible with this AgentGO version. Using system speech.")
 		m.stopProcess(false)
 		return err
 	}
 	voices := cleanKokoroVoiceList(response.Voices)
 	if len(voices) == 0 {
 		err := fmt.Errorf("Kokoro helper reported no voices")
-		m.setUnavailable("failed", "Kokoro helper reported no available voices. Using system speech.")
+		m.setStartupUnavailable(generation, "failed", "Kokoro helper reported no available voices. Using system speech.")
 		m.stopProcess(false)
 		return err
 	}
 	synthesisCapable := kokoroCapabilitiesContain(response.Capabilities, "synthesize")
 
 	m.mu.Lock()
+	if !m.enabled || m.closed || m.generation != generation || m.cmd != cmd || !m.running || ctx.Err() != nil {
+		m.mu.Unlock()
+		m.stopProcess(false)
+		return context.Canceled
+	}
 	m.handshakeReady = true
 	m.modelLoaded = response.ModelLoaded
 	m.protocolVersion = response.Protocol
@@ -494,6 +621,9 @@ func (m *kokoroManager) stderrLoop(r io.Reader) {
 }
 
 func (m *kokoroManager) request(ctx context.Context, message kokoroipc.Message) (kokoroipc.Message, error) {
+	if err := ctx.Err(); err != nil {
+		return kokoroipc.Message{}, err
+	}
 	id := strings.TrimSpace(message.ID)
 	if id == "" {
 		id = fmt.Sprintf("kokoro-%d", atomic.AddUint64(&m.seq, 1))
@@ -505,6 +635,10 @@ func (m *kokoroManager) request(ctx context.Context, message kokoroipc.Message) 
 	waiter := make(chan kokoroipc.Message, 1)
 
 	m.mu.Lock()
+	if err := ctx.Err(); err != nil {
+		m.mu.Unlock()
+		return kokoroipc.Message{}, err
+	}
 	if !m.running || m.stdin == nil {
 		m.mu.Unlock()
 		return kokoroipc.Message{}, fmt.Errorf("Kokoro helper is not running")
@@ -519,6 +653,10 @@ func (m *kokoroManager) request(ctx context.Context, message kokoroipc.Message) 
 	}()
 
 	m.writeMu.Lock()
+	if err := ctx.Err(); err != nil {
+		m.writeMu.Unlock()
+		return kokoroipc.Message{}, err
+	}
 	err := kokoroipc.WriteMessage(stdin, message)
 	m.writeMu.Unlock()
 	if err != nil {
@@ -544,13 +682,21 @@ func (m *kokoroManager) request(ctx context.Context, message kokoroipc.Message) 
 }
 
 func (m *kokoroManager) sendMessage(message kokoroipc.Message) error {
+	return m.sendProcessMessage(message, nil)
+}
+
+func (m *kokoroManager) sendProcessMessage(message kokoroipc.Message, process *exec.Cmd) error {
 	if message.Protocol == 0 {
 		message.Protocol = kokoroipc.ProtocolVersion
 	}
 	m.mu.Lock()
-	if !m.running || m.stdin == nil {
+	if !m.running || m.stdin == nil || (process != nil && m.cmd != process) {
 		m.mu.Unlock()
 		return fmt.Errorf("Kokoro helper is not running")
+	}
+	if message.Type == "synthesize" && (!m.enabled || m.closed || !m.available) {
+		m.mu.Unlock()
+		return errKokoroDisabled
 	}
 	stdin := m.stdin
 	m.mu.Unlock()
@@ -597,7 +743,7 @@ func (m *kokoroManager) Synthesize(ctx context.Context, text, voice string, spee
 	id := fmt.Sprintf("kokoro-synth-%d", atomic.AddUint64(&m.seq, 1))
 	stream := &kokoroStream{events: make(chan kokoroStreamEvent, 32), done: make(chan struct{})}
 	m.mu.Lock()
-	if !m.running || !m.available || m.stdin == nil {
+	if !m.enabled || m.closed || !m.running || !m.available || m.stdin == nil {
 		m.mu.Unlock()
 		return fmt.Errorf("Kokoro local neural speech is not available")
 	}
@@ -613,6 +759,9 @@ func (m *kokoroManager) Synthesize(ctx context.Context, text, voice string, spee
 		return fmt.Errorf("Kokoro voice %q is not available", voice)
 	}
 	m.streams[id] = stream
+	process := m.cmd
+	processDone := m.done
+	disabled := m.disabled
 	m.mu.Unlock()
 	defer func() {
 		m.mu.Lock()
@@ -631,16 +780,25 @@ func (m *kokoroManager) Synthesize(ctx context.Context, text, voice string, spee
 		Voice:    voice,
 		Speed:    speed,
 	}
-	if err := m.sendMessage(request); err != nil {
+	if err := m.sendProcessMessage(request, process); err != nil {
 		return err
 	}
 
 	for {
 		select {
+		case <-disabled:
+			return context.Canceled
+		case <-processDone:
+			return fmt.Errorf("Kokoro helper exited")
 		case <-ctx.Done():
 			m.cancelSynthesis(id)
 			return ctx.Err()
 		case event := <-stream.events:
+			select {
+			case <-disabled:
+				return context.Canceled
+			default:
+			}
 			if err := emit(event); err != nil {
 				m.cancelSynthesis(id)
 				return err
@@ -668,15 +826,18 @@ func (m *kokoroManager) Synthesize(ctx context.Context, text, voice string, spee
 
 func (m *kokoroManager) waitProcess(cmd *exec.Cmd, controller *agenticProcessController, done chan struct{}, instanceID string) {
 	err := cmd.Wait()
-	_ = controller.Close()
 
 	m.mu.Lock()
+	// The Windows controller owns a mutable job handle. Serialize its close
+	// with the forced shutdown path when a helper exits at the grace deadline.
+	_ = controller.Close()
 	if m.cmd != cmd {
 		m.mu.Unlock()
 		close(done)
 		return
 	}
-	wasIntentional := m.intentionalStop || m.closed
+	wasIntentional := m.intentionalStop || m.closed || !m.enabled
+	generation := m.generation
 	shouldRestart := !wasIntentional && m.everReady && !m.restartAttempted
 	if shouldRestart {
 		m.restartAttempted = true
@@ -693,8 +854,13 @@ func (m *kokoroManager) waitProcess(cmd *exec.Cmd, controller *agenticProcessCon
 	m.g2pAvailable = false
 	m.g2pMessage = ""
 	if wasIntentional {
-		m.state = "stopped"
-		m.message = "Kokoro helper is stopped."
+		if !m.enabled {
+			m.state = "disabled"
+			m.message = "Speech is disabled. Kokoro is unloaded."
+		} else {
+			m.state = "stopped"
+			m.message = "Kokoro helper is stopped."
+		}
 	} else {
 		m.state = "failed"
 		m.message = "Kokoro helper exited unexpectedly. Using system speech."
@@ -729,11 +895,17 @@ func (m *kokoroManager) waitProcess(cmd *exec.Cmd, controller *agenticProcessCon
 	}
 
 	if shouldRestart {
+		time.Sleep(kokoroRestartDelay)
+		m.mu.Lock()
+		stillWanted := m.enabled && !m.closed && m.generation == generation
+		m.mu.Unlock()
+		if !stillWanted {
+			return
+		}
 		if m.logf != nil {
 			m.logf("system", "warning", "Kokoro helper exited unexpectedly; attempting one automatic restart")
 		}
-		time.Sleep(kokoroRestartDelay)
-		if restartErr := m.Start(); restartErr != nil && m.logf != nil {
+		if restartErr := m.startForGeneration(generation); restartErr != nil && !errors.Is(restartErr, errKokoroDisabled) && !errors.Is(restartErr, context.Canceled) && m.logf != nil {
 			m.logf("system", "warning", "Kokoro automatic restart failed: %v", restartErr)
 		}
 	}
@@ -748,6 +920,7 @@ func (m *kokoroManager) stopProcess(intentional bool) {
 		m.intentionalStop = true
 	}
 	cmd := m.cmd
+	stdin := m.stdin
 	controller := m.controller
 	done := m.done
 	running := m.running
@@ -756,36 +929,65 @@ func (m *kokoroManager) stopProcess(intentional bool) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), kokoroShutdownTimeout/2)
-	_, _ = m.request(ctx, kokoroipc.Message{Type: "shutdown", Protocol: kokoroipc.ProtocolVersion})
-	cancel()
-
-	if done != nil {
-		select {
-		case <-done:
-			return
-		case <-time.After(kokoroShutdownTimeout):
+	// A busy helper can be loading a model or blocked on synthesis. Keep the
+	// graceful request bounded even when an IPC writer is waiting for pipe space.
+	ctx, cancel := context.WithTimeout(context.Background(), kokoroShutdownTimeout)
+	defer cancel()
+	go func() {
+		_, _ = m.request(ctx, kokoroipc.Message{Type: "shutdown", Protocol: kokoroipc.ProtocolVersion})
+	}()
+	select {
+	case <-done:
+		return
+	case <-ctx.Done():
+	}
+	m.mu.Lock()
+	if m.cmd == cmd && m.running {
+		if controller != nil {
+			controller.Force(cmd)
+		} else {
+			_ = cmd.Process.Kill()
 		}
 	}
-	if controller != nil {
-		controller.Force(cmd)
-	} else {
-		_ = cmd.Process.Kill()
+	m.mu.Unlock()
+	if stdin != nil {
+		_ = stdin.Close()
+	}
+	select {
+	case <-done:
+	case <-time.After(kokoroShutdownTimeout):
+		if m.logf != nil {
+			m.logf("system", "warning", "Kokoro helper has not confirmed exit after shutdown")
+		}
 	}
 }
 
 func (m *kokoroManager) Stop() {
-	m.stopProcess(true)
+	m.SetEnabled(false)
 }
 
 func (m *kokoroManager) Close() {
 	if m == nil {
 		return
 	}
+	m.lifecycleMu.Lock()
+	defer m.lifecycleMu.Unlock()
 	m.mu.Lock()
 	m.closed = true
+	if m.enabled {
+		m.enabled = false
+		m.generation++
+		close(m.disabled)
+	}
 	m.intentionalStop = true
+	m.available = false
+	cancel := m.startCancel
 	m.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+	m.startMu.Lock()
+	defer m.startMu.Unlock()
 	m.stopProcess(true)
 }
 

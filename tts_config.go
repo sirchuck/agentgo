@@ -108,7 +108,7 @@ func (a *App) currentKokoroStatus() kokoroAssetStatus {
 		return status
 	}
 	runtimeStatus := a.kokoro.Status()
-	if !runtimeStatus.Started {
+	if !runtimeStatus.Started && runtimeStatus.State != "disabled" && runtimeStatus.State != "stopping" {
 		return status
 	}
 	status.HelperRunning = runtimeStatus.Running
@@ -153,9 +153,14 @@ func (a *App) kokoroWanted() bool {
 	if a == nil {
 		return false
 	}
-	// A complete local Kokoro installation is an explicit user choice. Load it
-	// at AgentGO startup even when Speech Enabled is currently off or a browser
-	// voice is selected, then keep the helper/model resident until AgentGO exits.
+	a.mu.RLock()
+	enabled := ttsEnabled(a.cfg)
+	a.mu.RUnlock()
+	if !enabled {
+		return false
+	}
+	// Keep an installed model warm while speech is enabled. The saved speech
+	// switch controls its lifetime across browser refreshes and AgentGO restarts.
 	status := inspectKokoroAssets(a.kokoroRoot())
 	return status.ModelPresent && status.VoicesPresent && status.HelperPresent
 }
@@ -164,9 +169,25 @@ func (a *App) syncKokoroLifecycle() {
 	if a == nil || a.kokoro == nil {
 		return
 	}
+	a.ttsConfigMu.Lock()
+	defer a.ttsConfigMu.Unlock()
+	a.syncKokoroLifecycleLocked()
+}
+
+// The caller holds ttsConfigMu so a settings write and the corresponding
+// lifecycle choice cannot be overtaken by an older configuration snapshot.
+func (a *App) syncKokoroLifecycleLocked() {
+	if a == nil || a.kokoro == nil {
+		return
+	}
+	a.mu.RLock()
+	enabled := ttsEnabled(a.cfg)
+	a.mu.RUnlock()
+	a.kokoro.SetEnabled(enabled)
+	if !enabled {
+		return
+	}
 	status := a.kokoro.Status()
-	// Once started, Kokoro stays resident for the lifetime of AgentGO. Speech
-	// settings control whether it is used, not whether the model remains loaded.
 	if status.Running || (status.Started && status.State != "stopped") {
 		return
 	}
@@ -176,11 +197,19 @@ func (a *App) syncKokoroLifecycle() {
 	a.logf("system", "info", "Kokoro background warm-up started; AgentGO remains available while the model loads")
 	go func() {
 		if err := a.kokoro.Start(); err != nil {
+			if errors.Is(err, errKokoroDisabled) || errors.Is(err, context.Canceled) {
+				return
+			}
 			a.logf("system", "info", "Kokoro local TTS unavailable; legacy speech remains active: %v", err)
 			return
 		}
-		a.reconcileKokoroVoice(a.kokoro.Status().Voices)
-		a.logf("system", "info", "Kokoro background warm-up ready")
+		status := a.kokoro.Status()
+		if status.Running && status.HandshakeReady {
+			a.reconcileKokoroVoice(status.Voices)
+			if current := a.kokoro.Status(); current.Running && current.HandshakeReady {
+				a.logf("system", "info", "Kokoro background warm-up ready")
+			}
+		}
 	}()
 }
 
@@ -189,7 +218,13 @@ func (a *App) reconcileKokoroVoice(voices []string) {
 	if a == nil || len(voices) == 0 {
 		return
 	}
+	a.ttsConfigMu.Lock()
+	defer a.ttsConfigMu.Unlock()
 	a.mu.Lock()
+	if !ttsEnabled(a.cfg) {
+		a.mu.Unlock()
+		return
+	}
 	current := strings.TrimSpace(a.cfg.TTSVoice)
 	for _, voice := range voices {
 		if current == voice {
@@ -251,6 +286,8 @@ func (a *App) handleTTSConfig(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "invalid json", http.StatusBadRequest)
 			return
 		}
+		a.ttsConfigMu.Lock()
+		defer a.ttsConfigMu.Unlock()
 
 		a.mu.RLock()
 		cfg := a.cfg
@@ -311,7 +348,7 @@ func (a *App) handleTTSConfig(w http.ResponseWriter, r *http.Request) {
 		a.cfg.TTSHighlight = cfg.TTSHighlight
 		a.cfg.TTSEngine = cfg.TTSEngine
 		a.mu.Unlock()
-		a.syncKokoroLifecycle()
+		a.syncKokoroLifecycleLocked()
 		writeJSON(w, http.StatusOK, a.currentTTSConfigResponse())
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)

@@ -53,6 +53,8 @@ type agenticExecutionRequest struct {
 	ProjectName string                 `json:"projectName"`
 	TaskID      string                 `json:"taskId"`
 	Command     workModeAgenticCommand `json:"command"`
+	// Set only after an authenticated, one-command user approval. Never JSON-decoded.
+	ApprovedSystemChange bool `json:"-"`
 }
 
 type agenticCapturedOutput struct {
@@ -1043,6 +1045,14 @@ func (a *App) executeAgenticCommand(ctx context.Context, request agenticExecutio
 	configuredForRedaction := []terminalEnvironment{}
 	if configuredFile, err := a.loadTerminalEnvironment(request.ProjectName); err == nil {
 		configuredForRedaction = append(configuredForRedaction, configuredFile.Variables...)
+	}
+	// Enforcement is at the process-launch boundary, not solely in model prompting
+	// or Full/Semi authorization. Observer and legacy command routes reach here too.
+	if why := agenticSystemApprovalReason(request.Command); why != "" && !request.ApprovedSystemChange {
+		result.Error = "R-007: User approval required before running this operation: " + why
+		finishAgenticExecutionResult(&result, collector, configuredForRedaction, time.Time{})
+		emitAgenticExecutionEvent(options.OnEvent, "status", "", result.Status, result.Error)
+		return result
 	}
 	prepared, err := prepareAgenticExecution(a, request)
 	if err != nil {

@@ -259,7 +259,7 @@ func (a *App) handleAgenticManualApprove(w http.ResponseWriter, r *http.Request)
 	options.OnEvent = func(event agenticExecutionLiveEvent) {
 		a.appendAgenticExecutionLiveEvent(projectName, req.TaskID, event)
 	}
-	result := a.executeAgenticCommand(ctx, agenticExecutionRequest{ProjectName: projectName, TaskID: req.TaskID, Command: command}, options)
+	result := a.executeAgenticCommand(ctx, agenticExecutionRequest{ProjectName: projectName, TaskID: req.TaskID, Command: command, ApprovedSystemChange: true}, options)
 	_, _ = a.appendAgenticAuditRecord(projectName, req.TaskID, agenticAuditRecord{Kind: agenticAuditKindExecutionResult, Status: result.Status, Level: func() string {
 		if result.Status == agenticExecutionStatusCompleted {
 			return "info"

@@ -15,13 +15,22 @@ func TestOpenAIResponsesTextRequestIncludesMaxOutputTokens(t *testing.T) {
 	}
 }
 
-func TestOpenAIResponsesImageRequestOmitsMaxOutputTokens(t *testing.T) {
-	payload := buildOpenAIResponsesRequest(ModelConfig{Provider: "openai", Adapter: "openai_responses", ModelName: "gpt-image-1", MaxOutputTokens: 32000}, Request{Messages: []Message{{Role: "user", Text: "create an image"}}}, "gpt-image-1")
-	if payload.MaxOutputTokens != 0 {
-		t.Fatalf("image max_output_tokens = %d, want 0", payload.MaxOutputTokens)
+func TestOpenAIResponsesImageToolAutoPreservesOutputSettings(t *testing.T) {
+	model := ModelConfig{Provider: "openai", Adapter: "openai_responses", ModelName: "gpt-test", MaxOutputTokens: 32000, Capabilities: ModelCapabilities{SupportsBinaryOut: true}}
+	for _, prompt := range []string{"create an image", "Do not generate images", "Return image_prompt as JSON", "hello"} {
+		payload := buildOpenAIResponsesRequest(model, Request{Messages: []Message{{Role: "user", Text: prompt}}, ExpectJSON: true}, model.ModelName)
+		if payload.MaxOutputTokens != 32000 || payload.ToolChoice != "auto" || len(payload.Tools) != 1 || payload.Tools[0].Type != "image_generation" {
+			t.Fatalf("unexpected tool configuration for %q: %+v", prompt, payload)
+		}
+		format, ok := payload.Text["format"].(map[string]any)
+		if !ok || format["type"] != "json_object" {
+			t.Fatalf("JSON requirement lost: %#v", payload.Text)
+		}
 	}
-	if len(payload.Tools) == 0 {
-		t.Fatal("expected image-generation tool")
+	model.Capabilities.SupportsBinaryOut = false
+	payload := buildOpenAIResponsesRequest(model, Request{Messages: []Message{{Role: "user", Text: "create an image"}}}, model.ModelName)
+	if len(payload.Tools) != 0 || payload.ToolChoice != "" {
+		t.Fatal("unsupported model gained image tool from prompt")
 	}
 }
 
@@ -39,8 +48,8 @@ func TestOllamaBlankProviderOptionsUseAgentGODefaults(t *testing.T) {
 	if got := options["num_ctx"]; got != defaultOllamaContextTokens {
 		t.Fatalf("num_ctx = %#v, want %d", got, defaultOllamaContextTokens)
 	}
-	if got := options["num_predict"]; got != defaultOllamaOutputTokens {
-		t.Fatalf("num_predict = %#v, want %d", got, defaultOllamaOutputTokens)
+	if got, exists := options["num_predict"]; exists {
+		t.Fatalf("automatic output should leave num_predict provider-managed, got %#v", got)
 	}
 }
 
@@ -75,8 +84,8 @@ func TestOllamaProviderOptionsMergeMissingDefaults(t *testing.T) {
 	if got := int(options["num_ctx"].(float64)); got != 8192 {
 		t.Fatalf("num_ctx = %d, want 8192", got)
 	}
-	if got := options["num_predict"]; got != defaultOllamaOutputTokens {
-		t.Fatalf("num_predict = %#v, want %d", got, defaultOllamaOutputTokens)
+	if got, exists := options["num_predict"]; exists {
+		t.Fatalf("automatic output should leave num_predict provider-managed, got %#v", got)
 	}
 	if _, exists := options["temperature"]; exists {
 		t.Fatalf("temperature should be omitted when the user and model leave it unset: %#v", options)

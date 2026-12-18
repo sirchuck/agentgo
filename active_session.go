@@ -38,10 +38,11 @@ type activeSessionFile struct {
 }
 
 type activeSessionStatusResponse struct {
-	Active  bool               `json:"active"`
-	Match   bool               `json:"match"`
-	Status  string             `json:"status"`
-	Session *activeSessionFile `json:"session,omitempty"`
+	Active      bool               `json:"active"`
+	Match       bool               `json:"match"`
+	Status      string             `json:"status"`
+	Session     *activeSessionFile `json:"session,omitempty"`
+	Fingerprint string             `json:"sessionFingerprint,omitempty"`
 }
 
 type activeSessionClaimRequest struct {
@@ -51,6 +52,12 @@ type activeSessionClaimRequest struct {
 	ClientActiveProject string `json:"clientActiveProject,omitempty"`
 	Path                string `json:"path,omitempty"`
 	VisibilityState     string `json:"visibilityState,omitempty"`
+	NavigationType      string `json:"navigationType,omitempty"`
+	WasDiscarded        bool   `json:"wasDiscarded,omitempty"`
+	HasOpener           bool   `json:"hasOpener,omitempty"`
+	InitialVisibility   string `json:"initialVisibility,omitempty"`
+	Confirmed           bool   `json:"confirmed,omitempty"`
+	ExpectedFingerprint string `json:"expectedFingerprint,omitempty"`
 }
 
 func newActiveSessionID() (string, error) {
@@ -113,6 +120,10 @@ func (a *App) tryActiveSessionSnapshot() (activeSessionFile, bool, bool) {
 }
 
 func (a *App) persistActiveSession(session activeSessionFile) error {
+	return a.persistActiveSessionVersion(session, false)
+}
+
+func (a *App) persistActiveSessionVersion(session activeSessionFile, onlyIfCurrent bool) error {
 	session = normalizeActiveSessionFile(session)
 	if session.SessionID == "" {
 		return errors.New("active session requires a session ID")
@@ -128,6 +139,9 @@ func (a *App) persistActiveSession(session activeSessionFile) error {
 	// broader application-state mutex.
 	a.activeSessionMu.Lock()
 	defer a.activeSessionMu.Unlock()
+	if onlyIfCurrent && (a.activeSession.SessionID != session.SessionID || a.activeSession.ActiveProject != session.ActiveProject) {
+		return nil
+	}
 	if err := atomicWriteFile(a.activeSessionPath(), data, 0o600); err != nil {
 		return err
 	}
@@ -170,6 +184,23 @@ func (a *App) rotateActiveSession(projectName string) (activeSessionFile, error)
 	return session, nil
 }
 
+// Project selection changes the persistent workspace, not browser ownership.
+// Call with sessionResetMu held. Rotate only when there is no existing lease.
+func (a *App) setBrowserSessionProjectLocked(project string) (activeSessionFile, error) {
+	session, ok := a.activeSessionSnapshot()
+	if !ok {
+		return a.rotateActiveSession(project)
+	}
+	session.ActiveProject = strings.TrimSpace(project)
+	session.ActiveAIIDs = []string{}
+	session.Observer = activeSessionObserver{}
+	session.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
+	if err := a.persistActiveSession(session); err != nil {
+		return activeSessionFile{}, err
+	}
+	return session, nil
+}
+
 func (a *App) syncActiveSessionFromRuntime() error {
 	session, ok := a.activeSessionSnapshot()
 	if !ok {
@@ -192,7 +223,7 @@ func (a *App) syncActiveSessionFromRuntime() error {
 	session.ActiveAIIDs = builderIDs
 	session.Observer = activeSessionObserver{Enabled: observerID != "", AIID: observerID}
 	session.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
-	return a.persistActiveSession(session)
+	return a.persistActiveSessionVersion(session, true)
 }
 
 func (a *App) restoreActiveSession() error {
@@ -351,77 +382,96 @@ func (a *App) requireActiveSessionMatch(w http.ResponseWriter, r *http.Request) 
 	if incomingSessionID == "" {
 		writeJSON(w, http.StatusConflict, map[string]any{
 			"error":   "session_unattached",
-			"message": "This page is not attached to AgentGO's active session. Refresh to start a new session.",
+			"message": "This page is not attached to the active session. Sign in to reclaim it.",
 		})
 		return false
 	}
 	a.logActiveSessionMismatch(r, incomingSessionID, session.SessionID)
 	writeJSON(w, http.StatusConflict, map[string]any{
 		"error":   "session_mismatch",
-		"message": "A newer AgentGO session is active. Refresh this tab or choose Make This Tab Active.",
+		"message": "Another device is active. Sign in to reclaim the saved session.",
 	})
 	return false
 }
 
+// Login is the only automatic ownership transfer. Keep the same project,
+// model selection and saved Work Mode generations across device changes.
+// Caller holds sessionResetMu.
+func (a *App) transferPersistentBrowserSessionLocked() (activeSessionFile, error) {
+	project := a.activeProject()
+	if taskProject := a.persistentAgenticProject(); taskProject != "" && taskProject != project {
+		if err := a.setActiveProject(taskProject); err != nil {
+			return activeSessionFile{}, err
+		}
+		project = taskProject
+	}
+	session, exists := a.activeSessionSnapshot()
+	if !exists {
+		session.CreatedAt = time.Now().UTC().Format(time.RFC3339)
+	}
+	id, err := newActiveSessionID()
+	if err != nil {
+		return activeSessionFile{}, err
+	}
+	session.SessionID = id
+	session.ActiveProject = project
+	session.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
+	a.mu.RLock()
+	session.ActiveAIIDs = []string{}
+	session.Observer = activeSessionObserver{Enabled: a.reviewerID != "", AIID: a.reviewerID}
+	for id, on := range a.toggles {
+		if on && id != a.reviewerID {
+			session.ActiveAIIDs = append(session.ActiveAIIDs, id)
+		}
+	}
+	a.mu.RUnlock()
+	if err = a.persistActiveSession(session); err != nil {
+		return activeSessionFile{}, err
+	}
+	a.resetActiveSessionMismatchDiagnostics()
+	a.logf("system", "info", "Authenticated browser acquired persistent session; lease=%s project=%q", activeSessionFingerprint(id), project)
+	return session, nil
+}
+
+// Reloads and hidden pages never reset or take ownership. A new or displaced
+// browser must authenticate through the login screen, not a confirmation popup.
 func (a *App) handleActiveSessionClaim(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		http.Error(w, "method not allowed", 405)
 		return
 	}
 	var req activeSessionClaimRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&req); err != nil {
-		http.Error(w, "invalid request", http.StatusBadRequest)
+		http.Error(w, "invalid request", 400)
 		return
 	}
 	mode := strings.ToLower(strings.TrimSpace(req.Mode))
-	requestSessionID := activeSessionIDFromRequest(r)
-	switch mode {
-	case "fresh":
-		if requestSessionID != "" {
-			writeJSON(w, http.StatusConflict, map[string]any{
-				"error":   "session_claim_requires_empty_key",
-				"message": "A fresh page claim must not include an existing session key.",
-			})
-			return
-		}
-	case "takeover":
-		if requestSessionID == "" {
-			writeJSON(w, http.StatusConflict, map[string]any{
-				"error":   "session_takeover_requires_stale_key",
-				"message": "A stale session key is required to activate this tab.",
-			})
-			return
-		}
-	default:
-		http.Error(w, "mode must be fresh or takeover", http.StatusBadRequest)
+	if mode != "resume" && mode != "fresh" && mode != "takeover" {
+		http.Error(w, "invalid claim mode", 400)
 		return
 	}
-
-	diag := sessionResetDiagnostics{
-		Reason:              strings.TrimSpace(req.Reason),
-		Source:              strings.TrimSpace(req.Source),
-		RemoteAddr:          r.RemoteAddr,
-		UserAgent:           strings.TrimSpace(r.UserAgent()),
-		Referer:             strings.TrimSpace(r.Referer()),
-		Origin:              strings.TrimSpace(r.Header.Get("Origin")),
-		ClientActiveProject: strings.TrimSpace(req.ClientActiveProject),
-		ClientPath:          strings.TrimSpace(req.Path),
-		VisibilityState:     strings.TrimSpace(req.VisibilityState),
+	a.sessionResetMu.Lock()
+	defer a.sessionResetMu.Unlock()
+	current, exists := a.activeSessionSnapshot()
+	incoming := activeSessionIDFromRequest(r)
+	fingerprint := activeSessionFingerprint(current.SessionID)
+	a.logf("system", "info", "Browser session claim: mode=%q navigation=%q wasDiscarded=%t initialVisibility=%q visibility=%q incoming=%s active=%s project=%q", mode, req.NavigationType, req.WasDiscarded, req.InitialVisibility, req.VisibilityState, activeSessionFingerprint(incoming), fingerprint, a.activeProject())
+	if !strings.EqualFold(strings.TrimSpace(req.VisibilityState), "visible") {
+		writeJSON(w, 409, map[string]any{"error": "session_deferred", "message": "Session attachment deferred until this tab is visible."})
+		return
 	}
-	if diag.Reason == "" {
-		diag.Reason = "browser session claim"
+	if !exists || incoming != current.SessionID || (a.passwordProtectionEnabled() && !a.hasValidWebSession(r)) {
+		writeJSON(w, 409, map[string]any{"error": "session_reauthentication_required", "message": "Sign in to restore the saved AgentGO session."})
+		return
 	}
-	if diag.Source == "" {
-		diag.Source = "frontend.sessionClaim"
-	}
-	session, projects, err := a.resetBrowserSession(diag, true)
+	projects, err := a.listProjects()
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		http.Error(w, err.Error(), 500)
 		return
 	}
-	a.logf("system", "info", "Activated browser session %s using %s claim", session.SessionID, mode)
-	writeJSON(w, http.StatusOK, projectListResponse{ActiveProject: "", Projects: projects, SessionID: session.SessionID})
+	a.noteActiveSessionMatchedRequest(r, current.SessionID)
+	writeJSON(w, 200, projectListResponse{ActiveProject: a.activeProject(), Projects: projects, SessionID: current.SessionID})
 }
 
 func (a *App) handleActiveSession(w http.ResponseWriter, r *http.Request) {
@@ -432,7 +482,7 @@ func (a *App) handleActiveSession(w http.ResponseWriter, r *http.Request) {
 	}
 	session, ok := a.activeSessionSnapshot()
 	if !ok {
-		writeJSON(w, http.StatusOK, activeSessionStatusResponse{Active: false, Match: activeSessionIDFromRequest(r) == "", Status: "none"})
+		writeJSON(w, http.StatusOK, activeSessionStatusResponse{Active: false, Match: activeSessionIDFromRequest(r) == "", Status: "none", Fingerprint: "empty"})
 		return
 	}
 	incomingSessionID := activeSessionIDFromRequest(r)
@@ -446,10 +496,11 @@ func (a *App) handleActiveSession(w http.ResponseWriter, r *http.Request) {
 	} else {
 		a.logActiveSessionMismatch(r, incomingSessionID, session.SessionID)
 	}
+	fingerprint := activeSessionFingerprint(session.SessionID)
 	// A stale or unattached browser may learn that a session exists and which
 	// project owns it, but it must not receive the key needed to impersonate it.
 	if !match {
 		session.SessionID = ""
 	}
-	writeJSON(w, http.StatusOK, activeSessionStatusResponse{Active: true, Match: match, Status: status, Session: &session})
+	writeJSON(w, http.StatusOK, activeSessionStatusResponse{Active: true, Match: match, Status: status, Session: &session, Fingerprint: fingerprint})
 }

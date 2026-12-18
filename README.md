@@ -385,3 +385,31 @@ It is built for situations where you want:
 - human approval before merge
 
 That combination makes AgentGO feel closer to a real working environment than a single chat box.
+
+
+## Windows desktop automation — Phase 9 (r510)
+
+Desktop Control remains off by default and requires a verified local vision-capable Ollama Observer. The Windows engine uses per-monitor-v2 DPI awareness and physical coordinates. The layout fingerprint includes monitor identities, placement, dimensions, and reported scale. Coordinates in monitor gaps are rejected. A stale layout requires a fresh screenshot.
+
+A single read-only `desktop_sequence` screenshot with `layout_id: "auto"` accepts `monitor` (0 = combined desktop), pixel `x`/`y` and `region_width`/`region_height`, `zoom` (1–4), `plain_screenshot`, and `inspect_accessibility`. The returned viewport supplies the physical origin and magnification; convert image pixels back to physical coordinates before dispatching input. Capture is bounded to 16,384 pixels per dimension, 32 Mi pixels and a 10 MiB PNG; use a smaller region or monitor if a read-only request exceeds the limit. Supervised input currently requires the combined virtual desktop to fit those bounds.
+
+Windows accessibility metadata is read-only, bounded and best effort. Custom controls, elevated applications and some providers may not expose useful metadata; password fields and editable values are not inspected. Window identity, foreground/focused control, target and prior-target process status supplement screenshot evidence. Stale focus, closed or unresponsive targets stop or replan; a missing process is not necessarily a crash. Recovery never blindly repeats an uncertain action, dismisses unexpected dialogs, or restarts an application. Disconnected/locked/secure desktops require intervention. Existing R-007 checks, UAC protections, local Observer decisions, Emergency Stop and timeout rules remain active.
+
+### Live acceptance checklist (Windows host)
+
+These are live checks, not claims that Windows/Ollama/FrostAngel have already been exercised.
+
+1. Apply the r510 patch on r509, rebuild with the normal Go/SQLite dependencies, launch, and confirm the displayed revision is r510. Verify Desktop Control remains off until explicitly enabled; try a text-only Observer and verify it cannot enable control. Select the vision-capable local Observer and enable Desktop Control.
+2. In Desktop Status, check monitor IDs, physical sizes, arrangement and scale against Windows Display Settings. Ask for a combined screenshot, one individual monitor, and a magnified region. Verify the reported origin/zoom corresponds to the actual screen. With two differently scaled or arranged monitors, verify normalized and pixel coordinates on both.
+3. With a disposable test app, ask AgentGO to focus, type into a harmless form, click a button, and resize the window; request accessibility metadata. Check that visible results are independently verified. Deliberately change focus during review or close the target app, then verify the remaining instructions do not execute against a replacement window. Confirm a new plan uses a fresh observation rather than replaying uncertain input.
+4. Test a delayed operation, Emergency Stop, and interruption/reconnection. Verify WAIT does not repeat the initiating action, stopped/uncertain input is not replayed, and a changed monitor arrangement invalidates the old layout. If testing elevation, use a benign Windows operation requiring UAC and personally handle the prompt; do not ask the agent to approve it.
+5. Use the dedicated Windows host to launch FrostAngel, inspect its overlay, exercise its GUI, and request a report of expected vs. observed results. Check the project logs and API usage: routine Observer screenshots should remain local, with Builder receiving consolidated final/replanning evidence. Audio verification is deferred.
+
+
+## r511 — Agentic settings and security refinements
+
+- Work Mode can be opened without an active Builder. Ordinary Work Mode prompts still require exactly one active Builder; Agentic Mode uses its saved Builder and local Ollama Observer selections. If no saved selection exists, a single eligible active model is preselected when available. Save the project settings before enabling Agentic access.
+- Observer Permissions and Project Notifications return to Project Setup & Runtime, retaining its unsaved fields. Long Agentic forms use responsive columns and independently scrollable content with fixed action bars.
+- **Password configuration:** `"password": "AGENTGOPASS"` or `"password": "env:AGENTGOPASS"` requires the corresponding nonempty host environment variable. Missing or empty variables block access; they never become literal passwords. All unprefixed nonempty passwords are treated as environment references (including legacy configurations). For a literal password, use `"password": "literal:YourActualPassword"` (the prefix is not part of the password). An explicitly empty `password` continues to disable password protection. Restart after correcting host configuration.
+- Certificate generation no longer changes configuration by itself. Choose Yes to configure a validated certificate/key pair and HTTPS port (default 5227 when available as a configuration choice, or retain the existing port). No leaves the config untouched. Restart AgentGO to activate the listener and trust the public certificate on your device. Port availability is ultimately determined on restart.
+- OpenAI Responses image tools are offered to compatible configurations with automatic tool choice, not forced by prompt keywords. The requested text/JSON format and token limit remain intact. Dedicated image-only endpoint support (including the Flare investigation) is not part of r511.

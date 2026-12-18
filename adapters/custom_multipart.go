@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
@@ -37,23 +36,15 @@ func (customMultipartAdapter) Execute(ctx context.Context, model ModelConfig, re
 	}
 	request.Header.Set("Content-Type", writer.FormDataContentType())
 	applyModelHeaders(request, model)
-	if err := beforeAdapterDispatch(request.Context()); err != nil {
-		return Response{}, err
-	}
-	client := &http.Client{Timeout: modelTimeout(model, 10*time.Minute)}
-	resp, err := client.Do(request)
+	timeout := modelTimeout(model, 10*time.Minute)
+	respBody, status, statusCode, headers, err := doAdapterRequestWithHeaders(request, timeout)
 	if err != nil {
 		return Response{}, err
 	}
-	defer resp.Body.Close()
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return Response{}, err
+	if statusCode >= 300 {
+		return Response{}, fmt.Errorf("custom multipart endpoint returned %s: %s", status, strings.TrimSpace(string(respBody)))
 	}
-	if resp.StatusCode >= 300 {
-		return Response{}, fmt.Errorf("custom multipart endpoint returned %s: %s", resp.Status, strings.TrimSpace(string(respBody)))
-	}
-	response, err := parseMultipartCapableResponse(respBody, resp.Header.Get("Content-Type"), model, func(body []byte) (string, error) {
+	response, err := parseMultipartCapableResponse(respBody, headers.Get("Content-Type"), model, func(body []byte) (string, error) {
 		text := extractCustomResponseText(body, model)
 		if strings.TrimSpace(text) == "" {
 			return "", nil
@@ -63,8 +54,8 @@ func (customMultipartAdapter) Execute(ctx context.Context, model ModelConfig, re
 	if err != nil {
 		return Response{}, err
 	}
-	response.Status = resp.Status
-	response.StatusCode = resp.StatusCode
+	response.Status = status
+	response.StatusCode = statusCode
 	if strings.TrimSpace(response.RawBody) == "" {
 		response.RawBody = response.Text
 	}

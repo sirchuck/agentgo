@@ -390,7 +390,7 @@ func structuredOutputProbeSchema() map[string]any {
 
 func (a *App) runStructuredOutputCompatibilityProbe(ctx context.Context, model ModelConfig, mode string) (bool, error) {
 	probeModel := applyStructuredOutputEffectiveMode(model, mode)
-	response, err := adapters.Execute(ctx, a.adapterModelConfig(probeModel), adapters.Request{
+	response, err := a.executeActivityAdapter(ctx, a.adapterModelConfig(probeModel), adapters.Request{
 		Instructions: "Return exactly one JSON object matching the supplied schema. Return no markdown or extra text.",
 		Messages: []adapters.Message{{
 			Role: "user",

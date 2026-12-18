@@ -143,13 +143,10 @@
   function sendDisconnect() {
     const payload = JSON.stringify({ client_id: clientID(), active: false });
     try {
-      if (navigator.sendBeacon) {
-        const blob = new Blob([payload], { type: 'application/json' });
-        navigator.sendBeacon('/api/monitor/disconnect', blob);
-        return;
+      if (typeof agentGOActiveSessionId !== 'undefined' && agentGOActiveSessionId && !agentGOSessionClaimState.stale) {
+        fetch('/api/monitor/disconnect', { method:'POST', headers:{'Content-Type':'application/json','X-AgentGO-Session-ID':agentGOActiveSessionId}, body:payload, keepalive:true }).catch(()=>{});
       }
     } catch (_) {}
-    try { fetch('/api/monitor/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }); } catch (_) {}
   }
 
   function buildUI() {

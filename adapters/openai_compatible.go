@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -483,18 +482,6 @@ func extractCompatibleContentText(content any) string {
 
 // doAdapterRequest runs one HTTP request and returns the raw body plus the final status details.
 func doAdapterRequest(request *http.Request, timeout time.Duration) ([]byte, string, int, error) {
-	if err := beforeAdapterDispatch(request.Context()); err != nil {
-		return nil, "", 0, err
-	}
-	client := &http.Client{Timeout: timeout}
-	resp, err := client.Do(request)
-	if err != nil {
-		return nil, "", 0, err
-	}
-	defer resp.Body.Close()
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, "", 0, err
-	}
-	return respBody, resp.Status, resp.StatusCode, nil
+	body, status, statusCode, _, err := doAdapterRequestWithHeaders(request, timeout)
+	return body, status, statusCode, err
 }

@@ -101,7 +101,13 @@ The build packages these Kokoro runtime targets:
 - macOS Intel (AMD64)
 
 
-The compiled helper uses private framed stdin/stdout IPC and opens no network port. The ONNX model stays loaded in the helper for the AgentGO session.
+The compiled helper uses private framed stdin/stdout IPC and opens no network port.
+
+## Speech enabled and memory
+
+With **Speech enabled** checked, AgentGO loads an installed Kokoro model in the background and keeps it ready between replies. Unchecking **Speech enabled** stops speech and shuts down the helper to release its model memory. If initialization or synthesis is still active, AgentGO cancels it and finishes shutting down the helper.
+
+The saved setting remains off through browser refreshes, Work Mode or Agentic Mode changes, and AgentGO restarts. Kokoro stays unloaded until **Speech enabled** is checked again. Re-enabling starts the installed model in the background, and local speech becomes available after loading finishes.
 
 ## Voice discovery and fallback
 
@@ -125,3 +131,5 @@ Before calling a packaged Kokoro runtime fully validated, test it on a machine t
 6. With Moonshine G2P installed, read a sentence containing uncommon ordinary words such as `glyphs` and `descenders`; confirm they are pronounced as words rather than spelled letter by letter.
 7. Temporarily remove/rename the Moonshine G2P asset directory and confirm Kokoro still works, with voice status reporting the AgentGO standard pronunciation fallback.
 8. Temporarily remove/rename `model.onnx`, a selected voice, or the helper and confirm AgentGO remains usable through legacy browser/system TTS with a clear Kokoro-unavailable message.
+9. Uncheck **Speech enabled** while Kokoro is ready, loading, and speaking. Confirm speech stops, the helper exits, and its memory is released. Refresh the browser, change modes, and restart AgentGO with the setting off. The helper should stay unloaded.
+10. Check **Speech enabled** again and confirm Kokoro loads successfully and can speak. Repeat an off/on cycle during model initialization to confirm the final setting is respected.

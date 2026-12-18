@@ -273,6 +273,10 @@ func (a *App) clearAgenticSemiSessionAllowances(projectName, taskID string) {
 }
 
 func (a *App) authorizeAgenticSemiCommand(projectName, taskID string, command workModeAgenticCommand) (agenticSemiAuthorization, error) {
+	if agenticSystemApprovalReason(command) != "" {
+		return agenticSemiAuthorization{Allowed: false, Source: agenticSemiAuthorizationNeedsUser}, nil
+	}
+
 	if allowed, rule := conservativeBuiltInAgenticCommand(command); allowed {
 		return agenticSemiAuthorization{Allowed: true, Source: agenticSemiAuthorizationBuiltIn, Rule: rule}, nil
 	}
@@ -358,7 +362,7 @@ func (a *App) finishAgenticSemiExecution(projectName, taskID string, result agen
 	return a.buildAgenticWorkspaceReview(projectName, taskID)
 }
 
-func (a *App) executeAgenticSemiStoredCommand(projectName, taskID, authorization, decision string) (workModeAgenticCommand, agenticExecutionResult, agenticWorkspaceReview, error) {
+func (a *App) executeAgenticSemiStoredCommand(projectName, taskID, authorization, decision string, approvedSystemChange ...bool) (workModeAgenticCommand, agenticExecutionResult, agenticWorkspaceReview, error) {
 	ctx, cancel, command, err := a.beginAgenticManualExecution(projectName, taskID)
 	if err != nil {
 		return workModeAgenticCommand{}, agenticExecutionResult{}, agenticWorkspaceReview{}, err
@@ -373,7 +377,7 @@ func (a *App) executeAgenticSemiStoredCommand(projectName, taskID, authorization
 	options.OnEvent = func(event agenticExecutionLiveEvent) {
 		a.appendAgenticExecutionLiveEvent(projectName, taskID, event)
 	}
-	result := a.executeAgenticCommand(ctx, agenticExecutionRequest{ProjectName: projectName, TaskID: taskID, Command: command}, options)
+	result := a.executeAgenticCommand(ctx, agenticExecutionRequest{ProjectName: projectName, TaskID: taskID, Command: command, ApprovedSystemChange: len(approvedSystemChange) > 0 && approvedSystemChange[0]}, options)
 	level := "info"
 	if result.Status != agenticExecutionStatusCompleted {
 		level = "error"
@@ -428,6 +432,17 @@ func (a *App) handleAgenticSemiDecision(w http.ResponseWriter, r *http.Request) 
 	if task.Mode != workModeAgenticModeSemi {
 		http.Error(w, "the staged task is not using Semi mode", http.StatusConflict)
 		return
+	}
+	if req.Decision != agenticSemiDecisionDeny {
+		stored, loadErr := a.loadAgenticPendingCommand(projectName, req.TaskID)
+		if loadErr != nil {
+			http.Error(w, loadErr.Error(), http.StatusConflict)
+			return
+		}
+		if agenticSystemApprovalReason(stored) != "" && req.Decision != agenticSemiDecisionAllowOnce {
+			http.Error(w, "R-007 system operations require a fresh Allow Once approval; session and whitelist grants are not permitted", http.StatusConflict)
+			return
+		}
 	}
 	if req.Decision == agenticSemiDecisionAuto {
 		command, loadErr := a.loadAgenticPendingCommand(projectName, req.TaskID)
@@ -509,7 +524,7 @@ func (a *App) handleAgenticSemiDecision(w http.ResponseWriter, r *http.Request) 
 		}
 		response.WhitelistUpdated = true
 	}
-	storedCommand, result, review, err := a.executeAgenticSemiStoredCommand(projectName, req.TaskID, agenticSemiAuthorizationUser, req.Decision)
+	storedCommand, result, review, err := a.executeAgenticSemiStoredCommand(projectName, req.TaskID, agenticSemiAuthorizationUser, req.Decision, req.Decision == agenticSemiDecisionAllowOnce)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusConflict)
 		return

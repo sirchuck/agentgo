@@ -82,7 +82,7 @@ func (a *App) finishAgenticFullExecution(projectName, taskID string, result agen
 	return task, review, autoContinue, err
 }
 
-func (a *App) executeAgenticFullStoredCommand(projectName, taskID string) (workModeAgenticCommand, agenticExecutionResult, agenticWorkspaceTask, agenticWorkspaceReview, bool, error) {
+func (a *App) executeAgenticFullStoredCommand(projectName, taskID string, approvedSystemChange ...bool) (workModeAgenticCommand, agenticExecutionResult, agenticWorkspaceTask, agenticWorkspaceReview, bool, error) {
 	ctx, cancel, command, err := a.beginAgenticManualExecution(projectName, taskID)
 	if err != nil {
 		return workModeAgenticCommand{}, agenticExecutionResult{}, agenticWorkspaceTask{}, agenticWorkspaceReview{}, false, err
@@ -98,7 +98,7 @@ func (a *App) executeAgenticFullStoredCommand(projectName, taskID string) (workM
 	options.OnEvent = func(event agenticExecutionLiveEvent) {
 		a.appendAgenticExecutionLiveEvent(projectName, taskID, event)
 	}
-	result := a.executeAgenticCommand(ctx, agenticExecutionRequest{ProjectName: projectName, TaskID: taskID, Command: command}, options)
+	result := a.executeAgenticCommand(ctx, agenticExecutionRequest{ProjectName: projectName, TaskID: taskID, Command: command, ApprovedSystemChange: len(approvedSystemChange) > 0 && approvedSystemChange[0]}, options)
 	level := "info"
 	if result.Status != agenticExecutionStatusCompleted {
 		level = "error"
@@ -133,6 +133,12 @@ func (a *App) handleAgenticFullExecute(w http.ResponseWriter, r *http.Request) {
 	}
 	if task.Mode != workModeAgenticModeFull {
 		http.Error(w, "the staged task is not using Full mode", http.StatusConflict)
+		return
+	}
+	// Do not let a legacy Full-mode execution request consume a system-change
+	// command while it awaits the separate authenticated R-007 approval.
+	if command, e := a.loadAgenticPendingCommand(projectName, req.TaskID); e == nil && agenticSystemApprovalReason(command) != "" {
+		http.Error(w, "system-wide installation or privileged change needs explicit approval in the Agentic session", http.StatusConflict)
 		return
 	}
 	command, result, task, review, autoContinue, err := a.executeAgenticFullStoredCommand(projectName, req.TaskID)

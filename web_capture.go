@@ -1051,10 +1051,7 @@ func resetWorkModeWebshotWorkspace(workRoot string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.RemoveAll(root); err != nil {
-		return err
-	}
-	return os.MkdirAll(root, 0o755)
+	return cleanupWorkModeLockAware(workRoot, root, func(project string) string { return project })
 }
 
 func (a *App) clearWorkModeWebshots(reason string) {

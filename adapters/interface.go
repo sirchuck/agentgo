@@ -1,6 +1,9 @@
 package adapters
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 type dispatchCallbackContextKey struct{}
 
@@ -134,6 +137,7 @@ type Response struct {
 	FileName     string
 	FileMIMEType string
 	TokenUsage   TokenUsage
+	Metadata     *ResponseMetadata
 }
 
 // Adapter defines the one execution entry point every provider implementation must support.
@@ -143,6 +147,7 @@ type Adapter interface {
 
 // Execute routes a model request to the adapter named in the model config.
 func Execute(ctx context.Context, model ModelConfig, req Request) (Response, error) {
+	started := time.Now()
 	adapter, err := selectAdapter(model)
 	if err != nil {
 		return Response{}, err
@@ -162,5 +167,6 @@ func Execute(ctx context.Context, model ModelConfig, req Request) (Response, err
 			response.TokenUsage.OutputReported = true
 		}
 	}
+	response.Metadata = collectResponseMetadata(model, response, time.Since(started))
 	return response, nil
 }

@@ -890,6 +890,12 @@ func (a *App) clearExecutionStateForOutfitLoad() {
 }
 
 func (a *App) applyOutfitState(outfit OutfitRecord) (string, string, error) {
+	a.sessionResetMu.Lock()
+	defer a.sessionResetMu.Unlock()
+	return a.applyOutfitStateLocked(outfit)
+}
+
+func (a *App) applyOutfitStateLocked(outfit OutfitRecord) (string, string, error) {
 	previousProject := a.activeProject()
 	outfit = a.prepareOutfitRecord(outfit)
 	if err := a.validateOutfitForApply(outfit); err != nil {
@@ -960,11 +966,11 @@ func (a *App) applyOutfitState(outfit OutfitRecord) (string, string, error) {
 	}
 
 	if projectName == "" {
-		if err := a.clearActiveSession(); err != nil {
+		if _, err := a.setBrowserSessionProjectLocked(""); err != nil {
 			return "", missingProjectName, err
 		}
 	} else if _, ok := a.activeSessionSnapshot(); !ok || previousProject != projectName {
-		if _, err := a.rotateActiveSession(projectName); err != nil {
+		if _, err := a.setBrowserSessionProjectLocked(projectName); err != nil {
 			return "", missingProjectName, err
 		}
 		if err := a.syncActiveSessionFromRuntime(); err != nil {
@@ -1274,6 +1280,8 @@ func (a *App) handleImportOutfit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) handleApplyOutfit(w http.ResponseWriter, r *http.Request) {
+	a.sessionResetMu.Lock()
+	defer a.sessionResetMu.Unlock()
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -1291,7 +1299,7 @@ func (a *App) handleApplyOutfit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusNotFound)
 		return
 	}
-	activeProject, missingProjectName, err := a.applyOutfitRecord(outfit)
+	activeProject, missingProjectName, err := a.applyOutfitStateLocked(outfit)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return

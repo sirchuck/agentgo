@@ -17,10 +17,12 @@ import (
 	"time"
 )
 
-func doAdapterRequestWithHeaders(request *http.Request, timeout time.Duration) ([]byte, string, int, http.Header, error) {
+func doAdapterRequestWithHeaders(request *http.Request, timeout time.Duration) (body []byte, status string, statusCode int, headers http.Header, requestErr error) {
 	if err := beforeAdapterDispatch(request.Context()); err != nil {
 		return nil, "", 0, nil, err
 	}
+	defer func() { reportRequestUsage(request.Context(), body, statusCode) }()
+	defer beginRequestActivity(request.Context(), timeout)()
 	client := &http.Client{Timeout: timeout}
 	resp, err := client.Do(request)
 	if err != nil {
@@ -29,7 +31,7 @@ func doAdapterRequestWithHeaders(request *http.Request, timeout time.Duration) (
 	defer resp.Body.Close()
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, "", 0, nil, err
+		return respBody, resp.Status, resp.StatusCode, resp.Header.Clone(), err
 	}
 	return respBody, resp.Status, resp.StatusCode, resp.Header.Clone(), nil
 }

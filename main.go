@@ -318,6 +318,38 @@ type App struct {
 	tmpl                        *template.Template
 	release                     ReleaseInfo
 	startedAt                   time.Time
+	ttsConfigMu                 sync.Mutex
+	workModeUsageMu             sync.Mutex
+	workModeUsageLoaded         bool
+	workModeUsageSaveError      bool
+	workModeUsage               workModeUsageFile
+	modelActivityMu             sync.Mutex
+	modelActivityNextID         uint64
+	modelActivityActive         map[uint64]modelActivityEntry
+	modelActivitySessionID      string
+	modelActivitySessionCalls   int
+	persistentAgenticMu         sync.Mutex
+	phase7DesktopMu             sync.Mutex
+	phase7DesktopRunning        bool
+	phase7DesktopInputAllowed   bool
+	phase7DesktopCancel         context.CancelFunc
+	phase7DesktopState          phase7DesktopState
+	phase2BrowserMu             sync.Mutex
+	phase2BrowserPages          map[string]agenticPhase2BrowserPage
+	phase2HTTPMu                sync.Mutex
+	phase2HTTPJars              map[string]http.CookieJar
+	persistentAgenticState      persistentAgenticState
+	persistentAgenticCancel     context.CancelFunc
+	persistentAgenticRunSerial  uint64
+	projectActivityMu           sync.Mutex
+	phase3OperationMu           sync.Mutex
+	phase5PushMu                sync.Mutex
+	phase5CertMu                sync.Mutex
+	phase5TLSRestartRequired    bool
+	phase3RuntimeMu             sync.Mutex
+	phase3Processes             map[string]*phase3Process
+	updateMu                    sync.Mutex
+	updateInstalling            bool
 	authMu                      sync.RWMutex
 	authSessions                map[string]struct{}
 	shutdownCh                  chan struct{}
@@ -325,6 +357,8 @@ type App struct {
 	structuredOutputDetectionMu sync.Mutex
 	activeSessionMu             sync.Mutex
 	sessionResetMu              sync.Mutex
+	browserSessionOps           int // guarded by sessionResetMu
+	workModeLockedRequests      map[string]string
 	sessionMismatchLogMu        sync.Mutex
 	sessionMismatchLogKey       string
 	sessionMismatchSuppressed   uint64
@@ -946,6 +980,11 @@ type fileCreateRequest struct {
 	ItemType   string `json:"itemType"`
 }
 
+type workModeWhiteboardSaveRequest struct {
+	Filename string `json:"filename"`
+	DataURL  string `json:"dataUrl"`
+}
+
 type workModeTmpWorkMergeRequest struct {
 	Path string `json:"path"`
 }
@@ -1083,6 +1122,7 @@ type projectListResponse struct {
 }
 
 type sessionResetRequest struct {
+	Confirmed           bool   `json:"confirmed"`
 	Reason              string `json:"reason"`
 	Source              string `json:"source"`
 	ClientActiveProject string `json:"clientActiveProject"`
@@ -1091,6 +1131,7 @@ type sessionResetRequest struct {
 }
 
 type sessionResetDiagnostics struct {
+	Confirmed           bool
 	Reason              string
 	Source              string
 	RemoteAddr          string
@@ -1246,12 +1287,14 @@ type roleIdeasRequest struct {
 }
 
 type chatResponse struct {
-	Reply         string `json:"reply"`
-	MemoryUpdated bool   `json:"memoryUpdated,omitempty"`
-	MemoryWarning string `json:"memoryWarning,omitempty"`
+	Metadata      *adapters.ResponseMetadata `json:"metadata,omitempty"`
+	Reply         string                     `json:"reply"`
+	MemoryUpdated bool                       `json:"memoryUpdated,omitempty"`
+	MemoryWarning string                     `json:"memoryWarning,omitempty"`
 }
 
 type workModeRequest struct {
+	ThreeDMode           bool                       `json:"threeDMode,omitempty"`
 	ModelID              string                     `json:"modelId"`
 	Prompt               string                     `json:"prompt"`
 	SelectedFiles        []string                   `json:"selectedFiles,omitempty"`
@@ -1334,6 +1377,7 @@ func labeledWorkModeRepairDetail(detail *workModeJSONRepairDetail, owner string,
 }
 
 type workModeResponse struct {
+	Metadata       *adapters.ResponseMetadata   `json:"metadata,omitempty"`
 	Reply          string                       `json:"reply"`
 	Memory         string                       `json:"memory,omitempty"`
 	MemoryName     string                       `json:"memoryName,omitempty"`
@@ -1387,6 +1431,10 @@ type workModeAIResponse struct {
 	Warnings                  []string                  `json:"warnings,omitempty"`
 	ReviewComplete            bool                      `json:"review_complete,omitempty"`
 	AgenticStatus             string                    `json:"agentic_status,omitempty"`
+	AgenticSourceTool         phase6ToolRequest         `json:"source_tool,omitempty"`
+	AgenticSourceEdit         phase6LineEdit            `json:"source_edit,omitempty"`
+	AgenticDesktopSequence    phase7DesktopSequence     `json:"desktop_sequence,omitempty"`
+	AgenticObserverTool       string                    `json:"observer_tool,omitempty"`
 	AgenticCommand            workModeAgenticCommand    `json:"command,omitempty"`
 	AgenticSummary            string                    `json:"summary,omitempty"`
 	AgenticQuestion           string                    `json:"question,omitempty"`
@@ -1419,6 +1467,7 @@ type workModeJSONRepairDetail struct {
 }
 
 type workModeReviewMessage struct {
+	Metadata        *adapters.ResponseMetadata  `json:"metadata,omitempty"`
 	Owner           string                      `json:"owner"`
 	Pass            int                         `json:"pass,omitempty"`
 	Reply           string                      `json:"reply"`
@@ -2625,6 +2674,7 @@ type requestManifestEntry struct {
 
 type multimodalAssemblyReport struct {
 	UsedPaths         []string
+	ExcludedFiles     []requestManifestEntry
 	TextFiles         int
 	ImageFiles        int
 	AudioFiles        int
@@ -3003,6 +3053,9 @@ type ollamaGenerateResponse struct {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "--agentgo-apply-update" {
+		os.Exit(runAgentGOUpdateHelper(os.Args[2:]))
+	}
 	configPath := "config.json"
 	modelsPath := "models.json"
 	modelNamesPath := "model_names.json"
@@ -3057,12 +3110,16 @@ func main() {
 		workModeSessionsByProject:   map[string]workModeSessionState{},
 		agenticStreams:              map[string]*agenticLiveStream{},
 		agenticSemiAllowances:       map[string]map[string]bool{},
+		phase3Processes:             map[string]*phase3Process{},
 	}
 	for _, m := range cfg.Models {
 		app.toggles[modelIDString(m.ID)] = false
 	}
 	if err := app.restoreActiveSession(); err != nil {
 		log.Printf("active session restore warning: %v", err)
+	}
+	if err := app.restorePersistentAgenticState(); err != nil {
+		log.Printf("persistent agentic state restore warning: %v", err)
 	}
 	if err := app.ensureOutfitsDir(); err != nil {
 		log.Fatalf("could not initialize Outfits folder: %v", err)
@@ -3080,14 +3137,39 @@ func main() {
 	app.mail = newMailManager(app, filepath.Join(app.appRoot, "mail"))
 
 	mux := http.NewServeMux()
+	mux.HandleFunc("/agentgo-sw.js", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", 405)
+			return
+		}
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeFile(w, r, "assets/agentgo-sw.js")
+	})
+	mux.HandleFunc("/manifest.webmanifest", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", 405)
+			return
+		}
+		w.Header().Set("Content-Type", "application/manifest+json")
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeFile(w, r, "assets/manifest.webmanifest")
+	})
+	mux.HandleFunc("/api/phase5/certificate", app.handlePhase5Certificate)
+	mux.HandleFunc("/api/phase5/certificate/public", app.handlePhase5PublicCertificate)
+	mux.HandleFunc("/api/phase5/notifications", app.handlePhase5Push)
 	mux.Handle("/assets/", http.StripPrefix("/assets/", http.FileServer(http.Dir("assets"))))
 	mux.HandleFunc("/favicon.ico", handleFavicon)
 	mux.HandleFunc("/", app.handleHome)
 	mux.HandleFunc("/api/healthz", app.handleHealthz)
 	mux.HandleFunc("/api/shutdown", app.handleShutdown)
+	mux.HandleFunc("/api/update/check", app.handleAgentGOUpdateCheck)
+	mux.HandleFunc("/api/update/download", app.handleAgentGOUpdateDownload)
+	mux.HandleFunc("/api/update/install", app.handleAgentGOUpdateInstall)
 	mux.HandleFunc("/api/debug/goroutines", app.handleDebugGoroutines)
 	mux.HandleFunc("/api/debug/http-state", app.handleDebugHTTPState)
 	mux.HandleFunc("/api/models", app.handleModels)
+	mux.HandleFunc("/api/model-activity", app.handleModelActivity)
 	mux.HandleFunc("/api/models/definitions", app.handleModelDefinitions)
 	mux.HandleFunc("/api/model-names", func(w http.ResponseWriter, r *http.Request) { handleKnownModelNames(w, r, modelNamesPath) })
 	mux.HandleFunc("/api/models/discover", app.handleModelDiscovery)
@@ -3118,9 +3200,24 @@ func main() {
 	mux.HandleFunc("/api/tts/status", app.handleTTSStatus)
 	mux.HandleFunc("/api/tts/kokoro/synthesize", app.handleKokoroSynthesis)
 	mux.HandleFunc("/api/config/voice-commands", app.handleVoiceCommandConfig)
+	mux.HandleFunc("/api/work-mode/activity/handoff", app.withWorkModeRecovery("/api/work-mode/activity/handoff", app.handleProjectHandoff))
+	mux.HandleFunc("/api/work-mode/agentic-tools/settings", app.withWorkModeRecovery("/api/work-mode/agentic-tools/settings", app.handleAgenticPhase2Settings))
+	mux.HandleFunc("/api/work-mode/agentic-tools/calibrate", app.withWorkModeRecovery("/api/work-mode/agentic-tools/calibrate", app.handleAgenticPhase2Calibration))
+	mux.HandleFunc("/api/work-mode/agentic-tools/execute", app.withWorkModeRecovery("/api/work-mode/agentic-tools/execute", app.handleAgenticPhase2Tool))
+	mux.HandleFunc("/api/work-mode/agentic-desktop/status", app.withWorkModeRecovery("/api/work-mode/agentic-desktop/status", app.handlePhase7DesktopStatus))
+	mux.HandleFunc("/api/work-mode/agentic-desktop/stop", app.withWorkModeRecovery("/api/work-mode/agentic-desktop/stop", app.handlePhase7DesktopStop))
+	mux.HandleFunc("/api/work-mode/agentic-run/status", app.withWorkModeRecovery("/api/work-mode/agentic-run/status", app.handlePersistentAgenticStatus))
+	mux.HandleFunc("/api/work-mode/agentic-run/start", app.withWorkModeRecovery("/api/work-mode/agentic-run/start", app.handlePersistentAgenticStart))
+	mux.HandleFunc("/api/work-mode/runtime/settings", app.withWorkModeRecovery("/api/work-mode/runtime/settings", app.handlePhase3Settings))
+	mux.HandleFunc("/api/work-mode/agentic-project/settings", app.withWorkModeRecovery("/api/work-mode/agentic-project/settings", app.handlePhase4Settings))
+	mux.HandleFunc("/api/work-mode/runtime/process", app.withWorkModeRecovery("/api/work-mode/runtime/process", app.handlePhase3Runtime))
+	mux.HandleFunc("/api/work-mode/runtime/logs", app.withWorkModeRecovery("/api/work-mode/runtime/logs", app.handlePhase3RuntimeLogs))
+	mux.HandleFunc("/api/work-mode/runtime/backups", app.withWorkModeRecovery("/api/work-mode/runtime/backups", app.handlePhase3Backups))
+	mux.HandleFunc("/api/work-mode/agentic-run/action", app.withWorkModeRecovery("/api/work-mode/agentic-run/action", app.handlePersistentAgenticAction))
 	mux.HandleFunc("/api/work-mode/send", app.withWorkModeRecovery("/api/work-mode/send", app.handleWorkModeSend))
 	mux.HandleFunc("/api/work-mode/url/capabilities", app.withWorkModeRecovery("/api/work-mode/url/capabilities", app.handleWorkModeURLCapabilities))
 	mux.HandleFunc("/api/work-mode/url/capture", app.withWorkModeRecovery("/api/work-mode/url/capture", app.handleWorkModeURLCapture))
+	mux.HandleFunc("/api/work-mode/session-lock", app.withWorkModeRecovery("/api/work-mode/session-lock", app.handleWorkModeSessionLock))
 	mux.HandleFunc("/api/work-mode/session", app.withWorkModeRecovery("/api/work-mode/session", app.handleWorkModeSession))
 	mux.HandleFunc("/api/work-mode/attachments", app.withWorkModeRecovery("/api/work-mode/attachments", app.handleWorkModeAttachments))
 	mux.HandleFunc("/api/work-mode/transcript/export", app.withWorkModeRecovery("/api/work-mode/transcript/export", app.handleWorkModeTranscriptExport))
@@ -3148,6 +3245,7 @@ func main() {
 	mux.HandleFunc("/api/work-mode/agentic-audit", app.withWorkModeRecovery("/api/work-mode/agentic-audit", app.handleAgenticAuditPoll))
 	mux.HandleFunc("/api/work-mode/styling", app.withWorkModeRecovery("/api/work-mode/styling", app.handleWorkModeStyling))
 	mux.HandleFunc("/api/work-mode/settings", app.withWorkModeRecovery("/api/work-mode/settings", app.handleWorkModeSettings))
+	mux.HandleFunc("/api/work-mode/usage", app.withWorkModeRecovery("/api/work-mode/usage", app.handleWorkModeUsage))
 	mux.HandleFunc("/api/work-mode/memory", app.withWorkModeRecovery("/api/work-mode/memory", app.handleWorkModeMemory))
 	mux.HandleFunc("/api/work-mode/memory/file", app.withWorkModeRecovery("/api/work-mode/memory/file", app.handleWorkModeMemoryFile))
 	mux.HandleFunc("/api/work-mode/memory/new", app.withWorkModeRecovery("/api/work-mode/memory/new", app.handleWorkModeMemoryNew))
@@ -3157,6 +3255,9 @@ func main() {
 	mux.HandleFunc("/api/work-mode/memory/current/save", app.withWorkModeRecovery("/api/work-mode/memory/current/save", app.handleWorkModeCurrentMemorySave))
 	mux.HandleFunc("/api/work-mode/memory/current/delete", app.withWorkModeRecovery("/api/work-mode/memory/current/delete", app.handleWorkModeCurrentMemoryDelete))
 	mux.HandleFunc("/api/work-mode/search", app.withWorkModeRecovery("/api/work-mode/search", app.handleWorkModeSearch))
+	mux.HandleFunc("/api/work-mode/3d/files", app.withWorkModeRecovery("/api/work-mode/3d/files", app.handleAG3Files))
+	mux.HandleFunc("/api/work-mode/3d/install", app.withWorkModeRecovery("/api/work-mode/3d/install", app.handleAG3Install))
+	mux.HandleFunc("/api/work-mode/whiteboard/save", app.withWorkModeRecovery("/api/work-mode/whiteboard/save", app.handleWorkModeWhiteboardSave))
 	mux.HandleFunc("/api/work-mode/tmp-work/merge", app.withWorkModeRecovery("/api/work-mode/tmp-work/merge", app.handleWorkModeTmpWorkMerge))
 	mux.HandleFunc("/api/work-mode/tmp-work/merge-all", app.withWorkModeRecovery("/api/work-mode/tmp-work/merge-all", app.handleWorkModeTmpWorkMergeAll))
 	mux.HandleFunc("/api/chat/prompt-helper", app.handlePromptHelper)
@@ -5592,21 +5693,19 @@ CONTEXT
 
 CHAT MEMORY
 - AgentGO included meta/memory.md for this Chat-To-AI model/project. Read it before answering.
-- Use memory.md to store any information about this chat that you think you will require for the user to follow up on.
-- Clean up garbage, stale noise, duplicates, or low-value text before saving memory.
-- Use Ugg Protocol only when writing memory.md, to save the user tokens. Do not force the visible answer into Ugg style unless the response mode or user asks for it.
+- ` + normalMemoryMaintenanceInstruction + `
 - Internal memory markers are machine-only control tokens. They are not separators, headings, or part of the visible answer.
 - Never repeat internal memory markers inside the visible answer.
 - Put the complete visible answer first. Then append exactly one complete memory block using this exact shape:
 ---BEGIN_AGENTGO_MEMORY_MD---
 <complete updated compact memory.md content>
 ---END_AGENTGO_MEMORY_MD---
-- AgentGO hides this memory block from the user and saves only the content between the markers.` + "\n\n" + chatMemoryUggProtocolPrompt)
+- AgentGO hides this memory block from the user and saves only the content between the markers.`)
 	}
-	if modeInstruction := chatResponseModeInstruction(req.ResponseMode); modeInstruction != "" {
+	if modeInstruction := chatResponseModeInstruction(req.ResponseMode); modeInstruction != "" && normalizeChatResponseMode(req.ResponseMode) != "ugg" {
 		instructions = strings.TrimSpace(instructions + "\n\nRESPONSE MODE\n- " + modeInstruction)
 	}
-	instructions = appendModelUggProtocol(instructions, model)
+	instructions = appendNormalModeUggProtocol(instructions, model, req.UseMemory, req.ResponseMode)
 	var projectModeFilePath, projectModeFileText string
 	if req.ProjectFile != "" {
 		projectworkRoot, err := a.projectWorkRoot(projectName)
@@ -5644,12 +5743,12 @@ CHAT MEMORY
 	}
 	inputParts = append(inputParts, "", "USER MESSAGE:", strings.TrimSpace(req.Prompt))
 	input := strings.Join(inputParts, "\n")
-	reply, err := a.callStructuredTextModel(context.Background(), model, instructions, input, false, nil)
+	chatResp, err := a.executeAdapterResponse(context.Background(), model, adapterRequestPayload{Instructions: strings.TrimSpace(instructions), Messages: []adapters.Message{{Role: "user", Text: strings.TrimSpace(input)}}})
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
-	visibleReply, memoryText, hasMemoryBlock := extractChatMemoryBlock(reply)
+	visibleReply, memoryText, hasMemoryBlock := extractChatMemoryBlock(chatResp.Text)
 	memoryWarning := ""
 	memoryUpdated := false
 	if req.UseMemory {
@@ -5666,7 +5765,7 @@ CHAT MEMORY
 		}
 	}
 	a.logf(modelIDString(model.ID), "info", "Chat to AI used for project %s", projectName)
-	writeJSON(w, http.StatusOK, chatResponse{Reply: visibleReply, MemoryUpdated: memoryUpdated, MemoryWarning: memoryWarning})
+	writeJSON(w, http.StatusOK, chatResponse{Metadata: a.workModeResponseMetadata(projectName, model, chatResp), Reply: visibleReply, MemoryUpdated: memoryUpdated, MemoryWarning: memoryWarning})
 }
 
 func workModeJSONSchema() map[string]any {
@@ -5714,7 +5813,7 @@ const workModeSmallModelPolishPassInstruction = `Revise only the "reply" field t
 
 const workModeFinalOutputRequirementInstruction = `FINAL OUTPUT REQUIREMENT
 
-Your entire response must be one valid AgentGO Work Mode JSON object. Put all prose, HTML, and code inside the JSON "reply" string and escape it correctly. Never output raw prose, HTML, code, Markdown fences, or any other content before or after the JSON object.`
+Return exactly one valid AgentGO Work Mode JSON object (RFC 8259). Put the visible answer in "reply" and file operations, artifacts, memory, and warnings in their designated fields. Escape JSON strings correctly. No Markdown fences or content outside the JSON object.`
 
 func appendWorkModeFinalOutputRequirement(instructions string) string {
 	return joinNonEmptyWithDoubleNewlines(strings.TrimSpace(instructions), workModeFinalOutputRequirementInstruction)
@@ -5961,17 +6060,21 @@ func parseWorkModeAIResponse(raw string) (workModeAIResponse, error) {
 		return resp, err
 	}
 	var envelope struct {
-		Reply            string                 `json:"reply"`
-		Files            []builderFileOp        `json:"files"`
-		Artifacts        []builderArtifact      `json:"artifacts,omitempty"`
-		Memory           json.RawMessage        `json:"memory"`
-		Warnings         []string               `json:"warnings,omitempty"`
-		ReviewComplete   bool                   `json:"review_complete,omitempty"`
-		AgenticStatus    string                 `json:"agentic_status,omitempty"`
-		AgenticCommand   workModeAgenticCommand `json:"command,omitempty"`
-		AgenticSummary   string                 `json:"summary,omitempty"`
-		AgenticQuestion  string                 `json:"question,omitempty"`
-		AgenticWorkspace map[string]any         `json:"workspace,omitempty"`
+		Reply                  string                 `json:"reply"`
+		Files                  []builderFileOp        `json:"files"`
+		Artifacts              []builderArtifact      `json:"artifacts,omitempty"`
+		Memory                 json.RawMessage        `json:"memory"`
+		Warnings               []string               `json:"warnings,omitempty"`
+		ReviewComplete         bool                   `json:"review_complete,omitempty"`
+		AgenticStatus          string                 `json:"agentic_status,omitempty"`
+		AgenticSourceTool      phase6ToolRequest      `json:"source_tool,omitempty"`
+		AgenticSourceEdit      phase6LineEdit         `json:"source_edit,omitempty"`
+		AgenticDesktopSequence phase7DesktopSequence  `json:"desktop_sequence,omitempty"`
+		AgenticObserverTool    string                 `json:"observer_tool,omitempty"`
+		AgenticCommand         workModeAgenticCommand `json:"command,omitempty"`
+		AgenticSummary         string                 `json:"summary,omitempty"`
+		AgenticQuestion        string                 `json:"question,omitempty"`
+		AgenticWorkspace       map[string]any         `json:"workspace,omitempty"`
 	}
 	if err := json.Unmarshal([]byte(jsonText), &envelope); err != nil {
 		return resp, err
@@ -5982,6 +6085,10 @@ func parseWorkModeAIResponse(raw string) (workModeAIResponse, error) {
 	resp.Warnings = envelope.Warnings
 	resp.ReviewComplete = envelope.ReviewComplete
 	resp.AgenticStatus = strings.TrimSpace(envelope.AgenticStatus)
+	resp.AgenticSourceTool = envelope.AgenticSourceTool
+	resp.AgenticSourceEdit = envelope.AgenticSourceEdit
+	resp.AgenticDesktopSequence = envelope.AgenticDesktopSequence
+	resp.AgenticObserverTool = strings.TrimSpace(envelope.AgenticObserverTool)
 	resp.AgenticCommand = normalizeWorkModeAgenticCommand(envelope.AgenticCommand)
 	resp.AgenticSummary = strings.TrimSpace(envelope.AgenticSummary)
 	resp.AgenticQuestion = strings.TrimSpace(envelope.AgenticQuestion)
@@ -6657,15 +6764,14 @@ func workModeStructuredOutputContract(promptEnforcedJSON bool) string {
 
 The provider enforces AgentGO's Work Mode JSON schema.
 - Put the complete visible user answer in "reply".
-- For ordinary replies, explanations, summaries, code examples, and read-only questions, leave "files" and "artifacts" empty.
-- Use artifacts only for requested binary/file outputs, with base64 data.
+- Keep "files": [] unless the user requests creation or modification of a projectwork file.
+- Use artifacts only for requested binary/file outputs, with base64 data; otherwise leave "artifacts" empty.
 - Include one file object for each requested durable projectwork file operation.`)
 	}
 	return strings.TrimSpace(`CRITICAL JSON CONTRACT
 
-AgentGO parses your response directly. Return exactly one valid AgentGO Work Mode JSON object and nothing else: no markdown fences, prose, XML, YAML, or JavaScript object syntax outside the JSON.
+Return exactly one valid AgentGO Work Mode JSON object (RFC 8259). Do not wrap it in triple-backtick Markdown fences. No content outside the JSON.
 - Put the complete visible user answer in "reply"; markdown is allowed only inside valid JSON string data.
-- Return strict valid JSON according to RFC 8259. Do not start with markdown fences such as ` + "```json" + ` or ` + "```" + `.
 - Use double-quoted keys and strings; do not use comments, trailing commas, unquoted keys, JavaScript-only values, functions, raw control characters, or unescaped string content.
 - Escape embedded file and reply content correctly, including quotes, backslashes, tabs/control characters, and newlines.
 
@@ -6673,9 +6779,9 @@ Use this compact response shape:
 
 {"reply":"User-facing response or summary of actions here.","files":[],"artifacts":[],"memory":"","warnings":[]}
 
-Add file objects only when the user asks you to create or modify a durable project file. For ordinary replies, explanations, summaries, code examples, and read-only questions, return empty "files" and "artifacts" arrays.
+Keep "files": [] unless the user requests creation or modification of a projectwork file.
 
-When an artifact is required, use exactly "encoding": "base64".
+Use artifacts only for requested binary/file outputs, with exactly "encoding": "base64"; otherwise leave "artifacts" empty.
 
 For file actions, use exactly "create" or "overwrite". Include one file object for each individual file operation.`)
 }
@@ -6686,8 +6792,6 @@ func buildWorkModeInstructionParts(model ModelConfig, includeRoleContext, useMem
 ` + workModeStructuredOutputContract(model.PromptEnforcedJSON) + `
 
 FILE OPERATION RULES
-
-Keep "files": [] unless the user clearly asks you to create a new durable projectwork file/artifact or modify an existing Work Mode projectwork file.
 
 Selected/read-only projectwork files and temporary attachments are context only. Only files listed under UPDATEABLE PROJECTWORK FILES may be overwritten.
 
@@ -6716,22 +6820,20 @@ Do not request or attempt file deletion. AgentGO Work Mode does not currently su
 ROLE
 - Treat this as direct work with the user inside the active project.
 - Answer the user naturally in reply.
-- Use the provided selected projectwork files and temporary attachments as context.
-
-CONTEXT LIMITS
-- Only use projectwork file contents that AgentGO explicitly sends in this Work Mode run.
-- If no selected projectwork files are sent, you have no current projectwork file contents for this message.
-- If the task requires unselected project files, say which files the user should select instead of guessing.
+- Use temporary attachments as context when provided.
 - Treat the final USER REQUEST message as the authoritative instruction after any context messages.
 
 ` + fileMode)
+	if len(updateableFiles) > 0 {
+		instructions += "\n\nThe user has provided projectwork files that you may use to complete their request. If additional projectwork files are needed, ask the user to select them."
+	}
 	if includeRoleContext {
 		instructions += "\n\nROLE CONTEXT\n- AgentGO included this Builder's role/user context. Use it when relevant."
 	}
 	if useMemory {
-		instructions += "\n\nMEMORY\n- Read memory.md before answering and apply relevant established facts, preferences, and decisions.\n- Actively save new durable facts, preferences, decisions, constraints, and follow-up context that may be useful later.\n- Return the complete updated compact memory.md in the JSON memory field, never in reply.\n- Remove stale, duplicate or rejected notes.\n- Use Ugg Protocol only for memory; keep the reply in the requested style.\n\n" + chatMemoryUggProtocolPrompt
+		instructions += "\n\nMEMORY\n- Read memory.md before answering and apply relevant established facts, preferences, and decisions.\n- " + normalMemoryMaintenanceInstruction + "\n- Return the complete updated compact memory.md in the JSON memory field, never in reply."
 	}
-	if modeInstruction := chatResponseModeInstruction(responseMode); modeInstruction != "" {
+	if modeInstruction := chatResponseModeInstruction(responseMode); modeInstruction != "" && normalizeChatResponseMode(responseMode) != "ugg" {
 		instructions += "\n\nRESPONSE MODE\n- " + modeInstruction
 	}
 	if styleText := strings.TrimSpace(agentGOStyling); styleText != "" {
@@ -6740,7 +6842,7 @@ CONTEXT LIMITS
 	if modelCorrections = strings.TrimSpace(modelCorrections); modelCorrections != "" {
 		instructions += "\n\nMODEL CORRECTIONS (WORK MODE BUILDER ONLY)\nThese user-approved instructions apply only while this configured model is acting as an AI Builder in Work Mode.\n" + modelCorrections
 	}
-	return appendModelUggProtocol(instructions, model)
+	return appendNormalModeUggProtocol(instructions, model, useMemory, responseMode)
 }
 
 func buildWorkModeInstructions(model ModelConfig, includeRoleContext, useMemory bool, responseMode string, updateableFiles []string, agentGOStyling, modelCorrections string) string {
@@ -6749,7 +6851,7 @@ func buildWorkModeInstructions(model ModelConfig, includeRoleContext, useMemory 
 
 func workModeObserverReviewWorkerInstructions(model ModelConfig, includeRoleContext, useMemory bool, responseMode string, updateableFiles []string, agentGOStyling, modelCorrections string) string {
 	instructions := buildWorkModeInstructionParts(model, includeRoleContext, useMemory, responseMode, updateableFiles, agentGOStyling, modelCorrections)
-	instructions += strings.TrimSpace(`
+	instructions += "\n\n" + strings.TrimSpace(`
 
 OBSERVER REVIEW MODE
 - You are the Worker: the only authority AI for this Work Mode run.
@@ -6761,7 +6863,7 @@ OBSERVER REVIEW MODE
 TMP-WORK DRAFT FILES
 - AgentGO routes your file operations into tmp-work as draft files during Observer Review Mode.
 - Return normal intended projectwork-relative paths, such as "index.html" or "src/game.js". Never return paths beginning with "tmp-work/".
-- Existing tmp-work draft files are sent as read-only context when available. You may refine them by returning full replacement content for their intended project paths.
+- Refine only draft files listed under UPDATEABLE PROJECTWORK FILES. Their contents are provided as context; return full replacements at their intended project paths.
 - Do not claim draft files were merged into the real project. The user manually reviews and merges tmp-work after the run is finalized.
 - If the user asks you to build something, include all needed draft files in files[] so the Observer can inspect actual work, not just a prose plan.
 
@@ -6776,7 +6878,7 @@ OBSERVER REVIEW JSON ADDITIONS
 - The files[] array is Worker-only. The Observer cannot create/update/delete files.
 - Use warnings[] only for non-fatal issues AgentGO should log.`)
 	if useMemory {
-		instructions += strings.TrimSpace(`
+		instructions += "\n\n" + strings.TrimSpace(`
 
 OBSERVER REVIEW MEMORY OWNERSHIP
 - You are the only AI allowed to update Worker-owned memory.md during Observer Review Mode.
@@ -6816,6 +6918,25 @@ Return one strict, parseable JSON object only, with no markdown outside JSON. Do
   "recommendations": ["Optional material recommendation 1"]
 }`)
 	return appendModelUggProtocol(instructions, model)
+}
+
+func workModeIncludedFileSet(paths []string) map[string]bool {
+	out := make(map[string]bool, len(paths))
+	for _, rel := range paths {
+		out[rel] = true
+	}
+	return out
+}
+
+func workModeExcludedFileWarning(prefix string, report multimodalAssemblyReport) string {
+	if len(report.ExcludedFiles) == 0 {
+		return ""
+	}
+	lines := []string{prefix + ":"}
+	for _, entry := range report.ExcludedFiles {
+		lines = append(lines, "- "+entry.Path+" ("+strings.ReplaceAll(entry.Reason, "_", " ")+")")
+	}
+	return strings.Join(lines, "\n")
 }
 
 func workModeUniqueRelPaths(pathsIn ...[]string) []string {
@@ -7553,10 +7674,7 @@ var workModeAttachmentIDRE = regexp.MustCompile(`^[A-Za-z0-9_-]{1,160}$`)
 
 func resetWorkModeAttachmentWorkspace(workRoot string) error {
 	root := filepath.Join(workRoot, "tmp", workModeTempAttachmentsDirName)
-	if err := os.RemoveAll(root); err != nil {
-		return err
-	}
-	return os.MkdirAll(root, 0o755)
+	return cleanupWorkModeLockAware(workRoot, root, workModeAttachmentProjectKey)
 }
 
 func workModeAttachmentProjectKey(projectName string) string {
@@ -8160,6 +8278,7 @@ func (a *App) handleWorkModeSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workModeRequest, projectName string) {
+	usageContext := a.withWorkModeUsage(context.Background())
 	roles, status, roleErr := a.resolveWorkModeRoles(req.ModelID, req.ObserverModelID, true)
 	if roleErr != nil {
 		http.Error(w, roleErr.Error(), status)
@@ -8319,7 +8438,7 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 			urlCaptureWarnings = nil
 		}
 		msg := strings.TrimSpace(strings.Join(uniqueNonEmptyStrings(agentMessages), "\n\n"))
-		writeJSON(w, http.StatusOK, workModeResponse{Reply: reply, Memory: strings.TrimSpace(string(chatMemory)), MemoryName: memoryName, Warnings: allBuilderWarnings, Normalized: len(normalizationDiagnostics) > 0, Diagnostics: normalizationDiagnostics, Correction: correctionCandidate, ChangedFiles: allChanged, SkippedFiles: allSkipped, BlockedFiles: allBlocked, InlineFiles: allInline, DiffFiles: allDiffs, AgentMessage: msg, MemoryUpdated: memoryUpdated, MemoryWarning: memoryWarning, State: &state, ReviewMessages: reviewMessages})
+		writeJSON(w, http.StatusOK, workModeResponse{Metadata: latestWorkModeReviewMetadata(reviewMessages), Reply: reply, Memory: strings.TrimSpace(string(chatMemory)), MemoryName: memoryName, Warnings: allBuilderWarnings, Normalized: len(normalizationDiagnostics) > 0, Diagnostics: normalizationDiagnostics, Correction: correctionCandidate, ChangedFiles: allChanged, SkippedFiles: allSkipped, BlockedFiles: allBlocked, InlineFiles: allInline, DiffFiles: allDiffs, AgentMessage: msg, MemoryUpdated: memoryUpdated, MemoryWarning: memoryWarning, State: &state, ReviewMessages: reviewMessages})
 	}
 	finalFromCancel := func() bool {
 		state, ok := a.workModeSessionStateForExecution(projectName, executionID)
@@ -8365,38 +8484,65 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 		}
 		return adapters.Message{Role: "user", Text: strings.Join(parts, "\n")}
 	}
-	buildContextMessages := func(profile adapters.TransportProfile, includeTmpWork bool) ([]adapters.Message, error) {
+	buildContextMessages := func(profile adapters.TransportProfile, includeTmpWork bool, recipient string) ([]adapters.Message, []string, error) {
 		messages := []adapters.Message{}
+		var selectedReport, draftReport multimodalAssemblyReport
+		var tmpRels []string
 		if len(selectedFiles) > 0 {
-			contextMessage, _, err := buildMultimodalContextMessage(projectworkRoot, selectedFiles, "SELECTED WORK MODE PROJECTWORK FILES:", profile, true, builderContextMaxTextBytes)
+			contextMessage, report, err := buildMultimodalContextMessage(projectworkRoot, selectedFiles, "SELECTED WORK MODE PROJECTWORK FILES:", profile, recipient == "Worker", builderContextMaxTextBytes)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
+			selectedReport = report
 			messages = appendMessageIfPresent(messages, contextMessage)
 		}
 		if includeTmpWork {
-			tmpRels, err := workModeListRelFilesUnderRoot(tmpWorkRoot)
+			var err error
+			tmpRels, err = workModeListRelFilesUnderRoot(tmpWorkRoot)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
-			tmpMessage, _, err := buildMultimodalContextMessage(tmpWorkRoot, tmpRels, "CURRENT TMP-WORK DRAFT FILES (read-only context; Worker file ops target the intended project paths and AgentGO routes them to tmp-work):", profile, false, builderContextMaxTextBytes)
+			tmpMessage, report, err := buildMultimodalContextMessage(tmpWorkRoot, tmpRels, "CURRENT TMP-WORK DRAFT FILES (read-only context; Worker file ops target the intended project paths and AgentGO routes them to tmp-work):", profile, false, builderContextMaxTextBytes)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
+			draftReport = report
 			messages = appendMessageIfPresent(messages, tmpMessage)
 		}
 		tempMessage, err := buildTemporaryAttachmentMessage(req.TemporaryAttachments, profile)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		messages = appendMessageIfPresent(messages, tempMessage)
 		urlMessage, captureWarnings, err := buildWorkModeURLCaptureMessage(req.URLCaptures, profile)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		urlCaptureWarnings = uniqueNonEmptyStrings(append(urlCaptureWarnings, captureWarnings...))
 		messages = appendMessageIfPresent(messages, urlMessage)
-		return messages, nil
+		for _, note := range []string{
+			workModeExcludedFileWarning(recipient+": selected projectwork files not included", selectedReport),
+			workModeExcludedFileWarning(recipient+": draft files not included", draftReport),
+		} {
+			if note != "" {
+				agentMessages = append(agentMessages, note)
+			}
+		}
+		// An existing draft is the current version. A sent original cannot authorize
+		// replacing an excluded draft with stale content.
+		included := workModeIncludedFileSet(selectedReport.UsedPaths)
+		for _, rel := range tmpRels {
+			delete(included, rel)
+		}
+		for _, rel := range draftReport.UsedPaths {
+			included[rel] = true
+		}
+		paths := make([]string, 0, len(included))
+		for rel := range included {
+			paths = append(paths, rel)
+		}
+		sort.Strings(paths)
+		return messages, paths, nil
 	}
 
 	for pass := 1; pass <= maxPasses; pass++ {
@@ -8413,20 +8559,14 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 			writeFinal(latestWorkerReply, "Observer Review was finalized by the user. Review tmp-work, then merge selected draft files or use Merge all.")
 			return
 		}
-		tmpRelsBefore, err := workModeListRelFilesUnderRoot(tmpWorkRoot)
+		contextMessages, updateableFiles, err := buildContextMessages(workerTransport, true, "Worker")
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		updateableFiles := workModeUniqueRelPaths(selectedFiles, tmpRelsBefore)
 		workerInstructions := workModeObserverReviewWorkerInstructions(worker, includeRoleContext, req.UseMemory, req.ResponseMode, updateableFiles, agentGOStyling, a.loadModelCorrections(worker))
-		workerInstructions = appendWorkModeFinalOutputRequirement(workerInstructions)
+		workerInstructions = appendAG3Prompt(appendWorkModeFinalOutputRequirement(workerInstructions), req, updateableFiles)
 		workerMessages := []adapters.Message{buildSessionMessage("Worker", worker, workerUserContext)}
-		contextMessages, err := buildContextMessages(workerTransport, true)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
-		}
 		workerMessages = append(workerMessages, contextMessages...)
 		if len(reviewMessages) > 0 {
 			workerMessages = appendMessageIfPresent(workerMessages, adapters.Message{Role: "user", Text: workModeReviewTranscript(projectName, req.Prompt, reviewMessages)})
@@ -8434,7 +8574,7 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 		workerTask := workModeObserverWorkerTask(pass, req.Prompt)
 		workerMessages = appendMessageIfPresent(workerMessages, adapters.Message{Role: "user", Text: workerTask})
 		workerPayload := adapterRequestPayload{Instructions: strings.TrimSpace(workerInstructions), Messages: workerMessages, ExpectJSON: true, JSONSchema: workModeObserverWorkerJSONSchema()}
-		ctx, cancel := context.WithCancel(context.Background())
+		ctx, cancel := context.WithCancel(usageContext)
 		workerModelID := modelIDString(worker.ID)
 		workerStage := "Sending Work Mode prompt..."
 		if pass > 1 {
@@ -8508,7 +8648,7 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 		if finalFromCancel() {
 			return
 		}
-		changed, skipped, blocked, diffFiles, err := workModeApplyFileOpsToTmpWork(projectworkRoot, projectName, parsed.Files, parsed.Artifacts, limits)
+		changed, skipped, blocked, diffFiles, err := workModeApplyAuthorizedFileOpsToTmpWork(projectworkRoot, projectName, parsed.Files, parsed.Artifacts, limits, workModeIncludedFileSet(updateableFiles))
 		if err != nil {
 			diagnostic := a.publishWorkModeFailureDiagnostic(projectName, worker, executionID, fmt.Sprintf("Worker Pass %d Response Rejected", pass), "artifact or file-output application", http.StatusBadRequest, err, workerResponsePayload, adapterResp, &parsed)
 			writeWorkModeFailure(w, http.StatusBadRequest, "work_mode_output_rejected", err.Error(), diagnostic, newWorkModeCorrectionCandidate(worker, "Invalid Work Mode file or artifact output", "Return file and artifact fields that satisfy AgentGO Work Mode references and encoding rules.", err.Error(), adapterResp.Text, diagnostic))
@@ -8555,7 +8695,7 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 				allBuilderWarnings = append(allBuilderWarnings, warning)
 			}
 		}
-		reviewMessages = append(reviewMessages, workModeReviewMessage{Owner: workModeCallOwnerWorker, Pass: pass, Reply: latestWorkerReply, ChangedFiles: changed, SkippedFiles: skipped, BlockedFiles: blocked, InlineFiles: inlineFiles})
+		reviewMessages = append(reviewMessages, workModeReviewMessage{Metadata: a.workModeResponseMetadata(projectName, worker, adapterResp), Owner: workModeCallOwnerWorker, Pass: pass, Reply: latestWorkerReply, ChangedFiles: changed, SkippedFiles: skipped, BlockedFiles: blocked, InlineFiles: inlineFiles})
 		a.mu.Lock()
 		state = a.updateWorkModeObserverReviewProgressLocked(projectName, executionID, func(s *workModeSessionState) {
 			s.CurrentPass = pass
@@ -8588,7 +8728,7 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 		}
 		observerInstructions := workModeObserverInstructions(observer)
 		observerMessages := []adapters.Message{buildSessionMessage("Observer", observer, observerUserContext)}
-		observerContextMessages, err := buildContextMessages(observerTransport, true)
+		observerContextMessages, observerIncluded, err := buildContextMessages(observerTransport, true, "Observer")
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
@@ -8596,8 +8736,8 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 		observerMessages = append(observerMessages, observerContextMessages...)
 		observerMessages = appendMessageIfPresent(observerMessages, adapters.Message{Role: "user", Text: workModeReviewTranscript(projectName, req.Prompt, reviewMessages)})
 		observerMessages = appendMessageIfPresent(observerMessages, adapters.Message{Role: "user", Text: workModeObserverTask(pass)})
-		observerPayload := adapterRequestPayload{Instructions: strings.TrimSpace(observerInstructions), Messages: observerMessages, ExpectJSON: true, JSONSchema: workModeObserverJSONSchema()}
-		obsCtx, obsCancel := context.WithCancel(context.Background())
+		observerPayload := adapterRequestPayload{Instructions: strings.TrimSpace(appendAG3Prompt(observerInstructions, req, observerIncluded)), Messages: observerMessages, ExpectJSON: true, JSONSchema: workModeObserverJSONSchema()}
+		obsCtx, obsCancel := context.WithCancel(withModelActivityRole(usageContext, "Observer"))
 		observerModelID := modelIDString(observer.ID)
 		a.updateWorkModeSessionStage(projectName, executionID, "Sending response to Observer...", workModeCallOwnerObserver)
 		a.setWorkModeObserverActiveCall(projectName, executionID, observerModelID, workModeCallOwnerObserver, obsCancel)
@@ -8641,7 +8781,7 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 		if warning := a.workModeOutputLimitWarning(observer, observerResp); warning != "" {
 			agentMessages = append(agentMessages, warning)
 		}
-		reviewMessages = append(reviewMessages, workModeReviewMessage{Owner: workModeCallOwnerObserver, Pass: pass, Reply: strings.TrimSpace(observerParsed.Reply), HasInput: workModeMaybeJSONBoolPtr(observerParsed.HasInput), Recommendations: observerParsed.Recommendations})
+		reviewMessages = append(reviewMessages, workModeReviewMessage{Metadata: a.workModeResponseMetadata(projectName, observer, observerResp), Owner: workModeCallOwnerObserver, Pass: pass, Reply: strings.TrimSpace(observerParsed.Reply), HasInput: workModeMaybeJSONBoolPtr(observerParsed.HasInput), Recommendations: observerParsed.Recommendations})
 		a.mu.Lock()
 		state = a.updateWorkModeObserverReviewProgressLocked(projectName, executionID, func(s *workModeSessionState) {
 			s.LatestObserverMessage = strings.TrimSpace(observerParsed.Reply)
@@ -8662,7 +8802,7 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if !a.requireActiveSessionMatch(w, r) {
+	if r.Context().Value(internalAgenticCallKey{}) != true && !a.requireActiveSessionMatch(w, r) {
 		return
 	}
 	var req workModeRequest
@@ -8682,6 +8822,12 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.Agentic = agenticRequest
+	// Agentic execution is owned by the persistent Go driver, not external
+	// browser POSTs that could bypass per-project spending and permission rules.
+	if req.Agentic.Enabled && r.Context().Value(internalAgenticCallKey{}) != true {
+		http.Error(w, "Start Agentic execution through AgentGO's managed Agentic session", http.StatusConflict)
+		return
+	}
 	if err := validateWorkModeAgenticRequestCompatibility(req, agenticRequest); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -8710,12 +8856,41 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 		a.handleWorkModeObserverReviewSend(w, req, projectName)
 		return
 	}
-	roles, status, roleErr := a.resolveWorkModeRoles(req.ModelID, "", false)
-	if roleErr != nil {
-		http.Error(w, roleErr.Error(), status)
-		return
+	var roles workModeRoleSelection
+	if req.Agentic.Enabled {
+		settings, settingErr := a.loadPhase4Settings(projectName)
+		if settingErr != nil || req.ModelID != settings.BuilderModelID {
+			http.Error(w, "Agentic Builder model differs from the project's saved model", http.StatusConflict)
+			return
+		}
+		selected, ok := a.findModel(settings.BuilderModelID)
+		if !ok {
+			http.Error(w, "Configured Agentic Builder no longer exists", http.StatusConflict)
+			return
+		}
+		roles = workModeRoleSelection{Worker: selected}
+	} else {
+		var status int
+		var roleErr error
+		roles, status, roleErr = a.resolveWorkModeRoles(req.ModelID, "", false)
+		if roleErr != nil {
+			http.Error(w, roleErr.Error(), status)
+			return
+		}
 	}
 	model := roles.Worker
+	if req.Agentic.Enabled {
+		settings, _ := a.loadPhase4Settings(projectName)
+		contextSetting := settings.BuilderContexts[req.ModelID]
+		if contextSetting.Mode == "manual" && phase4IsOllama(model) {
+			options := map[string]any{}
+			for k, v := range model.ProviderOptions {
+				options[k] = v
+			}
+			options["num_ctx"] = contextSetting.Tokens
+			model.ProviderOptions = options
+		}
+	}
 	enforceWorkModeAgenticContextIsolation(&req, &model)
 	retryLimit := 0
 	if !req.Agentic.Enabled {
@@ -8727,6 +8902,7 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	agenticEnvironment := []workModeAgenticEnvironmentDescriptor{}
+	agenticDesktopSettings := agenticPhase2Settings{}
 	if req.Agentic.Enabled {
 		environmentFile, loadErr := a.loadTerminalEnvironment(projectName)
 		if loadErr != nil {
@@ -8734,6 +8910,7 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		agenticEnvironment = terminalEnvironmentAgenticDescriptors(environmentFile)
+		agenticDesktopSettings, _ = a.loadAgenticPhase2Settings(projectName)
 	}
 	selectedFiles, selectedSet, err := normalizeWorkModeSelectedFiles(req.SelectedFiles, projectName)
 	if err != nil {
@@ -8776,7 +8953,11 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Could not inspect staged agentic continuity: "+reviewErr.Error(), http.StatusInternalServerError)
 			return
 		}
-		agenticContinuityMessage = adapters.Message{Role: "user", Text: buildAgenticTaskContinuityMessage(task, review)}
+		fresh := ""
+		if req.Agentic.Continuation {
+			fresh = req.Prompt
+		}
+		agenticContinuityMessage = adapters.Message{Role: "user", Text: buildAgenticTaskContinuityMessage(task, review, fresh)}
 		agenticTaskID = task.SessionID
 		agenticTaskRunNumber = task.RunNumber
 		agenticTaskMaxRuns = task.MaxRuns
@@ -8820,13 +9001,21 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 	}
 	transportProfile := adapters.ResolveTransportProfile(a.adapterModelConfig(model))
 	extraMessages := []adapters.Message{}
+	var selectedReport multimodalAssemblyReport
 	if len(selectedFiles) > 0 {
-		contextMessage, _, err := buildMultimodalContextMessage(projectworkRoot, selectedFiles, "SELECTED WORK MODE PROJECTWORK FILES:", transportProfile, true, builderContextMaxTextBytes)
+		contextMessage, report, err := buildMultimodalContextMessage(projectworkRoot, selectedFiles, "SELECTED WORK MODE PROJECTWORK FILES:", transportProfile, true, builderContextMaxTextBytes)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
+		selectedReport = report
 		extraMessages = appendMessageIfPresent(extraMessages, contextMessage)
+	}
+	includedFiles := selectedReport.UsedPaths
+	includedSet := workModeIncludedFileSet(includedFiles)
+	fileContextWarning := ""
+	if !req.Agentic.Enabled {
+		fileContextWarning = workModeExcludedFileWarning("Selected projectwork files not included", selectedReport)
 	}
 	tempMessage, err := buildTemporaryAttachmentMessage(req.TemporaryAttachments, transportProfile)
 	if err != nil {
@@ -8861,26 +9050,27 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 	}
 	sessionMessage := adapters.Message{Role: "user", Text: strings.Join(inputParts, "\n")}
 	finalRequestText := req.Prompt
-	if req.Agentic.Enabled && req.Agentic.Continuation {
+	if req.Agentic.Enabled {
 		finalRequestText = "Continue the same staged agentic task using the AgentGO continuity context above."
 	}
 	finalUserMessage := adapters.Message{Role: "user", Text: "FINAL USER REQUEST:\n" + finalRequestText}
-	agentGOStyling := a.loadAgentGOStylingPrompt(req.UseAgentGOStyling && (!req.SmallModelPolishPass || req.Agentic.Enabled))
-	instructions := buildWorkModeInstructions(model, includeRoleContext, req.UseMemory, req.ResponseMode, selectedFiles, agentGOStyling, a.loadModelCorrections(model))
-	instructions = appendWorkModeHTMLPreviewInstructions(instructions, allowHTMLReplies && !req.Agentic.Enabled)
 	responseSchema := workModeJSONSchema()
+	instructions := ""
 	if req.Agentic.Enabled {
-		instructions = buildWorkModeAgenticInstructions(instructions, req.Agentic, agenticEnvironment)
 		responseSchema = workModeAgenticJSONSchema(req.Agentic.ScreenshotEnabled)
+		instructions = buildWorkModeAgenticInstructions("", req.Agentic, agenticEnvironment, agenticDesktopSettings)
+	} else {
+		instructions = appendWorkModeFinalOutputRequirement(appendWorkModeHTMLPreviewInstructions(buildWorkModeInstructions(model, includeRoleContext, req.UseMemory, req.ResponseMode, includedFiles, a.loadAgentGOStylingPrompt(req.UseAgentGOStyling && !req.SmallModelPolishPass), a.loadModelCorrections(model)), allowHTMLReplies))
 	}
-	instructions = appendWorkModeFinalOutputRequirement(instructions)
 	requestPayload := adapterRequestPayload{
-		Instructions: strings.TrimSpace(instructions),
+		Instructions: strings.TrimSpace(appendAG3Prompt(instructions, req, includedFiles)),
 		Messages:     []adapters.Message{},
 		ExpectJSON:   true,
 		JSONSchema:   responseSchema,
 	}
-	requestPayload.Messages = appendMessageIfPresent(requestPayload.Messages, sessionMessage)
+	if !req.Agentic.Enabled {
+		requestPayload.Messages = appendMessageIfPresent(requestPayload.Messages, sessionMessage)
+	}
 	for _, message := range extraMessages {
 		requestPayload.Messages = appendMessageIfPresent(requestPayload.Messages, message)
 	}
@@ -8888,7 +9078,15 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 		requestPayload.Messages = appendMessageIfPresent(requestPayload.Messages, agenticContinuityMessage)
 	}
 	requestPayload.Messages = appendMessageIfPresent(requestPayload.Messages, finalUserMessage)
-	ctx, cancel := context.WithCancel(context.Background())
+	if req.Agentic.Enabled {
+		settings, _ := a.loadPhase4Settings(projectName)
+		contextSetting := settings.BuilderContexts[req.ModelID]
+		if contextSetting.Mode == "manual" && estimateAdapterPayloadTokens(requestPayload) > contextSetting.Tokens {
+			http.Error(w, fmt.Sprintf("Builder request exceeds configured %d-token context budget. Select less source or use Automatic Maximum.", contextSetting.Tokens), http.StatusBadRequest)
+			return
+		}
+	}
+	ctx, cancel := context.WithCancel(a.withWorkModeUsage(copyModelActivitySession(context.Background(), r.Context())))
 	executionID := "workmode-" + strconv.FormatInt(time.Now().UnixNano(), 10)
 	a.mu.Lock()
 	a.setActiveCancelLocked(modelIDString(model.ID), projectName, executionID, cancel)
@@ -8922,14 +9120,12 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 	// Compatibility detection decides whether the provider's native schema is
 	// active. Build the final prompt only after that decision so native-schema
 	// calls avoid duplicating the full prompt-enforced JSON contract.
-	agentGOStyling = a.loadAgentGOStylingPrompt(req.UseAgentGOStyling && (!req.SmallModelPolishPass || req.Agentic.Enabled))
-	instructions = buildWorkModeInstructions(model, includeRoleContext, req.UseMemory, req.ResponseMode, selectedFiles, agentGOStyling, a.loadModelCorrections(model))
-	instructions = appendWorkModeHTMLPreviewInstructions(instructions, allowHTMLReplies && !req.Agentic.Enabled)
 	if req.Agentic.Enabled {
-		instructions = buildWorkModeAgenticInstructions(instructions, req.Agentic, agenticEnvironment)
+		instructions = buildWorkModeAgenticInstructions("", req.Agentic, agenticEnvironment, agenticDesktopSettings)
+	} else {
+		instructions = appendWorkModeFinalOutputRequirement(appendWorkModeHTMLPreviewInstructions(buildWorkModeInstructions(model, includeRoleContext, req.UseMemory, req.ResponseMode, includedFiles, a.loadAgentGOStylingPrompt(req.UseAgentGOStyling && !req.SmallModelPolishPass), a.loadModelCorrections(model)), allowHTMLReplies))
 	}
-	instructions = appendWorkModeFinalOutputRequirement(instructions)
-	requestPayload.Instructions = strings.TrimSpace(instructions)
+	requestPayload.Instructions = strings.TrimSpace(appendAG3Prompt(instructions, req, includedFiles))
 	var adapterResp adapters.Response
 	var parsed workModeAIResponse
 	parsedReady := false
@@ -9059,7 +9255,7 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 			if reply == "" {
 				reply = "(The AI returned no readable agentic response.)"
 			}
-			writeJSON(w, http.StatusOK, workModeResponse{Reply: reply, AgentMessage: result.Message, State: &completedState, Agentic: agenticResult})
+			writeJSON(w, http.StatusOK, workModeResponse{Metadata: a.workModeResponseMetadata(projectName, model, adapterResp), Reply: reply, AgentMessage: result.Message, State: &completedState, Agentic: agenticResult})
 			return
 		}
 		if len(validationErrors) > 0 {
@@ -9090,7 +9286,7 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 			if reply == "" {
 				reply = result.Message
 			}
-			writeJSON(w, http.StatusOK, workModeResponse{Reply: reply, AgentMessage: result.Message, State: &completedState, Agentic: agenticResult})
+			writeJSON(w, http.StatusOK, workModeResponse{Metadata: a.workModeResponseMetadata(projectName, model, adapterResp), Reply: reply, AgentMessage: result.Message, State: &completedState, Agentic: agenticResult})
 			return
 		}
 		result := workModeAgenticDryRunResult(req.Agentic, parsed, agenticEnvironment)
@@ -9136,7 +9332,7 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
-		changed, skipped, blocked, diffFiles, err = workModeApplyFileOps(projectworkRoot, projectName, parsed.Files, parsed.Artifacts, limits, selectedSet, false)
+		changed, skipped, blocked, diffFiles, err = workModeApplyFileOps(projectworkRoot, projectName, parsed.Files, parsed.Artifacts, limits, includedSet, false)
 		if err != nil {
 			diagnostic := a.publishWorkModeFailureDiagnostic(projectName, model, executionID, "Response Rejected", "artifact or file-output application", http.StatusBadRequest, err, responsePayload, adapterResp, &parsed)
 			writeWorkModeFailure(w, http.StatusBadRequest, "work_mode_output_rejected", err.Error(), diagnostic, newWorkModeCorrectionCandidate(model, "Invalid Work Mode file or artifact output", "Return file and artifact fields that satisfy AgentGO Work Mode references and encoding rules.", err.Error(), adapterResp.Text, diagnostic))
@@ -9147,6 +9343,9 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 				a.logf(modelIDString(model.ID), "warn", "Could not sync Work Mode projectwork changes into active Builder workspace: %v", err)
 			}
 		}
+	}
+	if !req.Agentic.Enabled && len(changed) > 0 {
+		a.phase6NormalWriteNotice(r.Context(), projectName, changed)
 	}
 	if !req.Agentic.Enabled {
 		if diagnostic := a.publishWorkModeNormalizationDiagnostic(projectName, model, executionID, workModeCallOwnerWorker, responsePass, responsePayload, adapterResp, parsed.DiagnosticOriginalText, parsed.DiagnosticOriginalRawBody, parsed.Normalizations, parsed.RepairDetail, parsed); strings.TrimSpace(diagnostic.ID) != "" {
@@ -9268,6 +9467,16 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 				agenticResult.AutoExecute = true
 				agenticResult.Message = fmt.Sprintf("Full mode automatically authorized the structured command for run %d of %d. AgentGO will start it without a user approval click.", agenticTaskRunNumber, agenticTaskMaxRuns)
 			}
+			// R-007 applies even to Full mode and Semi allowlists. A Builder
+			// cannot authorize privileged installation by naming a safe purpose.
+			if approval := agenticMakeSystemApproval(*agenticResult.Command); approval != nil {
+				agenticResult.Authorization = "system_approval_required"
+				agenticResult.ApprovalRequired = true
+				agenticResult.AutoExecute = false
+				agenticResult.Paused = true
+				agenticResult.ApprovalOptions = []string{"approve_once", "deny"}
+				agenticResult.Message = "System change requires explicit user approval: " + approval.Reason
+			}
 		}
 		review, reviewErr := a.buildAgenticWorkspaceReview(projectName, agenticTaskID)
 		if reviewErr != nil {
@@ -9280,6 +9489,7 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 		}
 		agenticResult.Workspace = &review
 		agenticChangedCount = len(changed)
+		agenticResult.AppliedFiles = append([]string{}, changed...)
 		changed = nil
 		diffFiles = nil
 		agenticTurnFinished = true
@@ -9291,6 +9501,7 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 	agentMessage := strings.TrimSpace(strings.Join(uniqueNonEmptyStrings([]string{
 		a.workModeOutputLimitWarning(model, adapterResp),
 		workModeURLCaptureWarningMessage(urlCaptureWarnings),
+		fileContextWarning,
 		polishPassMessage,
 		agenticMessage,
 	}), "\n\n"))
@@ -9307,7 +9518,20 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 	} else {
 		a.logf(modelIDString(model.ID), "info", "Work Mode prompt completed for project %s; changed=%d skipped=%d", projectName, len(changed), len(skipped))
 	}
-	writeJSON(w, http.StatusOK, workModeResponse{Reply: displayReply, Memory: strings.TrimSpace(string(chatMemory)), MemoryName: memoryName, Warnings: warnings, Normalized: responseNormalized, Diagnostics: normalizationDiagnostics, Correction: correctionCandidate, ChangedFiles: changed, SkippedFiles: skipped, BlockedFiles: blocked, InlineFiles: inlineFiles, DiffFiles: diffFiles, AgentMessage: agentMessage, MemoryUpdated: memoryUpdated, MemoryWarning: memoryWarning, State: &completedState, Agentic: agenticResult})
+	activityKind := "work_mode"
+	activityStatus := "completed"
+	activityTaskID := ""
+	if req.Agentic.Enabled {
+		activityKind = "agentic_builder"
+		activityTaskID = agenticTaskID
+		if agenticResult != nil {
+			activityStatus = agenticResult.Status
+		}
+	}
+	if err := a.appendProjectActivity(projectName, projectActivityEntry{Kind: activityKind, Status: activityStatus, Model: modelIDString(model.ID), TaskID: activityTaskID, Files: changed, Detail: fmt.Sprintf("%d changed, %d skipped, %d blocked", len(changed), len(skipped), len(blocked))}); err != nil {
+		a.logf("system", "warn", "project activity log failed: %v", err)
+	}
+	writeJSON(w, http.StatusOK, workModeResponse{Metadata: a.workModeResponseMetadata(projectName, model, adapterResp), Reply: displayReply, Memory: strings.TrimSpace(string(chatMemory)), MemoryName: memoryName, Warnings: warnings, Normalized: responseNormalized, Diagnostics: normalizationDiagnostics, Correction: correctionCandidate, ChangedFiles: changed, SkippedFiles: skipped, BlockedFiles: blocked, InlineFiles: inlineFiles, DiffFiles: diffFiles, AgentMessage: agentMessage, MemoryUpdated: memoryUpdated, MemoryWarning: memoryWarning, State: &completedState, Agentic: agenticResult})
 }
 
 func writeWorkModeJSONError(w http.ResponseWriter, parseErr error, rawResponse string, diagnostic diagnosticsEntry, correction *workModeCorrectionCandidate) {
@@ -10100,7 +10324,7 @@ func buildMultimodalContextMessage(root string, relPaths []string, heading strin
 
 	for _, rel := range selected {
 		cleanRel := filepath.ToSlash(rel)
-		entry := requestManifestEntry{Path: cleanRel, Editable: editable, Transport: "manifest_only"}
+		entry := requestManifestEntry{Path: cleanRel, Transport: "manifest_only"}
 		full, err := safeJoin(root, rel)
 		if err != nil {
 			return adapters.Message{}, multimodalAssemblyReport{}, err
@@ -10125,6 +10349,10 @@ func buildMultimodalContextMessage(root string, relPaths []string, heading strin
 			return adapters.Message{}, multimodalAssemblyReport{}, err
 		}
 		if info.IsDir() {
+			entry.Kind = "directory"
+			entry.Reason = "not_a_file"
+			report.ManifestOnlyFiles++
+			manifest = append(manifest, entry)
 			continue
 		}
 		data, err := readFileUnderRoot(root, full)
@@ -10152,6 +10380,7 @@ func buildMultimodalContextMessage(root string, relPaths []string, heading strin
 				continue
 			}
 			entry.Transport = "inline_text"
+			entry.Editable = editable
 			message.Parts = append(message.Parts, buildTextPart(chunk))
 			report.TextFiles++
 			report.UsedPaths = append(report.UsedPaths, cleanRel)
@@ -10189,6 +10418,7 @@ func buildMultimodalContextMessage(root string, relPaths []string, heading strin
 				continue
 			}
 			entry.Transport = "native_image"
+			entry.Editable = editable
 			message.Parts = append(message.Parts,
 				buildTextPart(fmt.Sprintf("IMAGE FILE: %s\n(Attached below as native image input.)", cleanRel)),
 				adapters.Part{Kind: "image", Name: filepath.Base(cleanRel), RelPath: cleanRel, MIMEType: entry.MIMEType, Data: data},
@@ -10225,6 +10455,7 @@ func buildMultimodalContextMessage(root string, relPaths []string, heading strin
 				continue
 			}
 			entry.Transport = "native_audio"
+			entry.Editable = editable
 			message.Parts = append(message.Parts,
 				buildTextPart(fmt.Sprintf("AUDIO FILE: %s\n(Attached below as native audio input.)", cleanRel)),
 				adapters.Part{Kind: "audio", Name: filepath.Base(cleanRel), RelPath: cleanRel, MIMEType: entry.MIMEType, Data: data},
@@ -10261,6 +10492,7 @@ func buildMultimodalContextMessage(root string, relPaths []string, heading strin
 				continue
 			}
 			entry.Transport = "native_video"
+			entry.Editable = editable
 			message.Parts = append(message.Parts,
 				buildTextPart(fmt.Sprintf("VIDEO FILE: %s\n(Attached below as native video input.)", cleanRel)),
 				adapters.Part{Kind: "video", Name: filepath.Base(cleanRel), RelPath: cleanRel, MIMEType: entry.MIMEType, Data: data},
@@ -10297,6 +10529,7 @@ func buildMultimodalContextMessage(root string, relPaths []string, heading strin
 				continue
 			}
 			entry.Transport = "native_file"
+			entry.Editable = editable
 			message.Parts = append(message.Parts,
 				buildTextPart(fmt.Sprintf("FILE INPUT: %s\n(Attached below as native document/file input.)", cleanRel)),
 				adapters.Part{Kind: "file", Name: filepath.Base(cleanRel), RelPath: cleanRel, MIMEType: entry.MIMEType, Data: data},
@@ -10309,6 +10542,11 @@ func buildMultimodalContextMessage(root string, relPaths []string, heading strin
 		}
 	}
 
+	for _, entry := range manifest {
+		if entry.Transport == "manifest_only" {
+			report.ExcludedFiles = append(report.ExcludedFiles, entry)
+		}
+	}
 	manifestPayload := map[string]any{
 		"capability_mode":  profile.CapabilityMode,
 		"effective_inputs": profile.EffectiveCapabilities,
@@ -10616,6 +10854,27 @@ func appendModelUggProtocol(instructions string, model ModelConfig) string {
 		return strings.TrimSpace(instructions)
 	}
 	return joinNonEmptyWithDoubleNewlines(strings.TrimSpace(instructions), modelUggProtocolPrompt)
+}
+
+// Normal Chat and Work Mode share one Ugg definition, with explicit scopes.
+// Other Builder/reviewer protocols retain their existing model-level behavior.
+func appendNormalModeUggProtocol(instructions string, model ModelConfig, useMemory bool, responseMode string) string {
+	visibleUgg := model.UseUggPrompt || normalizeChatResponseMode(responseMode) == "ugg"
+	if !useMemory && !visibleUgg {
+		return strings.TrimSpace(instructions)
+	}
+	scope := []string{"UGG PROTOCOL"}
+	if useMemory {
+		scope = append(scope, "Apply Ugg Protocol to memory updates. Preserve code and literal content.",
+			"Memory: keep only durable facts needed for likely follow-up. No private reasoning, full transcript, or long pasted source unless essential. Preserve literal code and quotes when future follow-up requires exact text.")
+	}
+	if visibleUgg {
+		scope = append(scope, "Apply Ugg Protocol to user responses. Preserve code and literal content.")
+	} else {
+		scope = append(scope, "Only use Ugg Protocol in user responses when explicitly directed.")
+	}
+	scope = append(scope, uggProtocolCore)
+	return joinNonEmptyWithDoubleNewlines(strings.TrimSpace(instructions), strings.Join(scope, "\n"))
 }
 
 const deadDropUploadedFileOnlyInstruction = "All revisions, edits, and updates must be applied only to the uploaded DeadDrop file. Return one complete finalized replacement for that file only, with no markdown fences, commentary, prefixes, or extra text."
@@ -11601,7 +11860,7 @@ func (a *App) runReviewerEvaluation(projectName, prompt string, contextFiles []s
 	a.publishDiagnostics(baseEntry.withStage("Assembled").withStatusMessage(baseEntry.StatusMessage))
 	a.publishDiagnostics(baseEntry.withStage("Sent").withStatusMessage(baseEntry.StatusMessage))
 
-	responseText, err := a.executeAdapterText(ctx, reviewer, requestPayload)
+	responseText, err := a.executeAdapterText(withModelActivityRole(ctx, "Observer"), reviewer, requestPayload)
 	if err != nil {
 		reason := err.Error()
 		if errors.Is(err, context.Canceled) {
@@ -11671,7 +11930,7 @@ func (a *App) runReviewerEvaluation(projectName, prompt string, contextFiles []s
 	if strings.TrimSpace(recommendedID) == "" {
 		reason := fmt.Sprintf("reviewer recommended unknown candidate %q", parsed.RecommendedCandidate)
 		a.publishDiagnostics(baseEntry.withStage("Failed").withResponse(responseText).withReason(reason))
-		return "", fmt.Errorf(reason)
+		return "", errors.New(reason)
 	}
 	if err := writeReviewerOutputState(reviewerMeta, state); err != nil {
 		a.publishDiagnostics(baseEntry.withStage("Failed").withResponse(responseText).withReason(err.Error()))
@@ -12348,7 +12607,7 @@ type adapterRequestPayload struct {
 
 // executeAdapterText sends one assembled AgentGO request through the selected backend adapter.
 func (a *App) executeAdapterResponse(ctx context.Context, model ModelConfig, payload adapterRequestPayload) (adapters.Response, error) {
-	resp, err := adapters.Execute(ctx, a.adapterModelConfig(model), adapters.Request{
+	resp, err := a.executeActivityAdapter(ctx, a.adapterModelConfig(model), adapters.Request{
 		Instructions: payload.Instructions,
 		Messages:     payload.Messages,
 		ExpectJSON:   payload.ExpectJSON,
@@ -14258,6 +14517,100 @@ func (a *App) handleWorkModeSearch(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
+func sanitizeWhiteboardFilename(raw string) string {
+	name := strings.TrimSpace(raw)
+	if name == "" {
+		name = "whiteboard_" + time.Now().Format("20060102_150405") + ".png"
+	}
+	name = strings.ReplaceAll(name, "\\", "/")
+	name = path.Base(name)
+	if name == "." || name == ".." || name == "" {
+		name = "whiteboard_" + time.Now().Format("20060102_150405") + ".png"
+	}
+	name = strings.TrimSpace(name)
+	if !strings.HasSuffix(strings.ToLower(name), ".png") {
+		name += ".png"
+	}
+	clean := make([]rune, 0, len(name))
+	for _, r := range name {
+		switch {
+		case (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9'):
+			clean = append(clean, r)
+		case r == '.' || r == '_' || r == '-':
+			clean = append(clean, r)
+		default:
+			clean = append(clean, '_')
+		}
+	}
+	result := strings.Trim(strings.TrimSpace(string(clean)), "._")
+	if result == "" {
+		result = "whiteboard_" + time.Now().Format("20060102_150405") + ".png"
+	}
+	if !strings.HasSuffix(strings.ToLower(result), ".png") {
+		result += ".png"
+	}
+	return result
+}
+
+func decodePNGDataURL(raw string) ([]byte, error) {
+	clean := strings.TrimSpace(raw)
+	prefix := "data:image/png;base64,"
+	if !strings.HasPrefix(strings.ToLower(clean), prefix) {
+		return nil, errors.New("whiteboard payload must be a PNG data URL")
+	}
+	encoded := clean[len(prefix):]
+	decoded, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return nil, errors.New("whiteboard payload is not valid base64 PNG data")
+	}
+	if len(decoded) == 0 {
+		return nil, errors.New("whiteboard payload is empty")
+	}
+	return decoded, nil
+}
+
+func (a *App) handleWorkModeWhiteboardSave(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	projectName, projectworkRoot, err := a.activeProjectWorkRoot()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	var req workModeWhiteboardSaveRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid json", http.StatusBadRequest)
+		return
+	}
+	payload, err := decodePNGDataURL(req.DataURL)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	filename := sanitizeWhiteboardFilename(req.Filename)
+	rel, err := uniqueWorkModeOutputPath(projectworkRoot, filename)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	target, err := safeJoin(projectworkRoot, rel)
+	if err != nil {
+		http.Error(w, "invalid save path", http.StatusBadRequest)
+		return
+	}
+	if err := atomicWriteFileUnderRoot(projectworkRoot, target, payload, 0o644); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	workRel := filepath.ToSlash(filepath.Join("projects", projectName, "projectwork", filepath.FromSlash(rel)))
+	a.invalidateDeadDropStatusCache(projectName)
+	a.logf("system", "info", "Work Mode whiteboard saved: %s", workRel)
+	a.noteProjectworkMutation(workRel, "created")
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "path": workRel, "fileName": path.Base(rel)})
+}
+
 func (a *App) handleFileBlob(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -14315,6 +14668,7 @@ func (a *App) handleSaveFile(w http.ResponseWriter, r *http.Request) {
 	}
 	a.invalidateDeadDropStatusCache("")
 	a.logf("system", "info", "File saved: %s", filepath.ToSlash(rel))
+	a.noteProjectworkMutation(rel, "saved")
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
@@ -14446,6 +14800,7 @@ func (a *App) handleCreateFileItem(w http.ResponseWriter, r *http.Request) {
 	workRel := filepath.ToSlash(filepath.Join("projects", projectName, "projectwork", filepath.FromSlash(projectRel)))
 	a.invalidateDeadDropStatusCache(projectName)
 	a.logf("system", "info", "Work Mode %s created: %s", itemType, workRel)
+	a.noteProjectworkMutation(workRel, "created")
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "path": workRel, "itemType": itemType})
 }
 
@@ -14592,6 +14947,7 @@ func (a *App) handleRenameFile(w http.ResponseWriter, r *http.Request) {
 	}
 	a.invalidateDeadDropStatusCache(projectName)
 	a.logf("system", "info", "%s renamed: %s -> %s", itemLabel, filepath.ToSlash(oldWorkRel), newWorkRel)
+	a.noteProjectworkMutation(newWorkRel, "renamed")
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "path": newWorkRel, "projectworkPath": newProjectRel})
 }
 
@@ -14648,6 +15004,7 @@ func (a *App) handleDeleteFile(w http.ResponseWriter, r *http.Request) {
 		}
 		a.invalidateDeadDropStatusCache("")
 		a.logf("system", "warn", "Folder deleted: %s", filepath.ToSlash(rel))
+		a.noteProjectworkMutation(rel, "deleted")
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "deletedType": "folder"})
 		return
 	}
@@ -14661,6 +15018,7 @@ func (a *App) handleDeleteFile(w http.ResponseWriter, r *http.Request) {
 	}
 	a.invalidateDeadDropStatusCache("")
 	a.logf("system", "warn", "File deleted: %s", filepath.ToSlash(rel))
+	a.noteProjectworkMutation(rel, "deleted")
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "deletedType": "file"})
 }
 
@@ -16192,6 +16550,53 @@ func seedTmpWorkOverwriteSources(projectworkRoot, tmpWorkRoot, projectName strin
 		}
 	}
 	return nil
+}
+
+// Review drafts may later be merged into live files. Enforce the same inclusion
+// rule before seeding or modifying any draft, including create-as-overwrite.
+func workModeApplyAuthorizedFileOpsToTmpWork(projectworkRoot, projectName string, ops []builderFileOp, artifacts []builderArtifact, limits ProjectLimits, included map[string]bool) ([]string, []string, []workModeBlockedFileOutput, []workModeDiffFile, error) {
+	accepted := make([]builderFileOp, 0, len(ops))
+	skipped := []string{}
+	blocked := []workModeBlockedFileOutput{}
+	for _, op := range ops {
+		rel, err := normalizeWorkModeProjectworkRel(op.Path, projectName)
+		action := strings.ToLower(strings.TrimSpace(op.Action))
+		if err != nil || isWorkModeTmpWorkRelativePath(rel) {
+			// Preserve the existing invalid/reserved-path validation.
+			accepted = append(accepted, op)
+			continue
+		}
+		reject := action == "overwrite" && !included[rel]
+		if action == "create" {
+			// A live file already at this path is not a new projectwork file.
+			target, err := safeJoin(projectworkRoot, rel)
+			if err != nil {
+				return nil, skipped, blocked, nil, err
+			}
+			if _, err := os.Lstat(target); err == nil {
+				reject = true
+			} else if !errors.Is(err, os.ErrNotExist) {
+				return nil, skipped, blocked, nil, err
+			}
+		}
+		if reject {
+			reason := "update skipped because the file was not included in this Worker request"
+			if action == "create" {
+				reason = "create skipped because the projectwork file already exists; use an authorized overwrite"
+			}
+			skipped = append(skipped, rel+": "+reason)
+			out := workModeBlockedFileOutput{Path: rel, Action: action, Reason: reason, Content: op.Content}
+			if op.ArtifactRef != "" {
+				out.ContentOmitted = true
+				out.Content = "[artifact output omitted]"
+			}
+			blocked = append(blocked, out)
+			continue
+		}
+		accepted = append(accepted, op)
+	}
+	changed, draftSkipped, draftBlocked, diffs, err := workModeApplyFileOpsToTmpWork(projectworkRoot, projectName, accepted, artifacts, limits)
+	return changed, append(skipped, draftSkipped...), append(blocked, draftBlocked...), diffs, err
 }
 
 func workModeApplyFileOpsToTmpWork(projectworkRoot, projectName string, ops []builderFileOp, artifacts []builderArtifact, limits ProjectLimits) ([]string, []string, []workModeBlockedFileOutput, []workModeDiffFile, error) {
@@ -22253,6 +22658,9 @@ func buildBlobURL(rel string) string {
 }
 
 func detectContentType(rel string, data []byte) string {
+	if ag3Extension(rel) {
+		return "application/json"
+	}
 	if ct := mime.TypeByExtension(strings.ToLower(filepath.Ext(rel))); ct != "" {
 		return ct
 	}
@@ -22820,11 +23228,17 @@ func (a *App) handleProjects(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) handleCreateProject(w http.ResponseWriter, r *http.Request) {
+	a.sessionResetMu.Lock()
+	defer a.sessionResetMu.Unlock()
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 	if !a.requireActiveSessionMatch(w, r) {
+		return
+	}
+	if a.persistentAgenticProject() != "" {
+		http.Error(w, "Stop or resolve the active Agentic task before changing projects.", 409)
 		return
 	}
 	var req projectCreateRequest
@@ -22862,7 +23276,7 @@ func (a *App) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 	} else if clearedReviewerReports > 0 {
 		a.logf("system", "info", "Cleared %d Observer report(s) after creating project %s", clearedReviewerReports, name)
 	}
-	session, err := a.rotateActiveSession(name)
+	session, err := a.setBrowserSessionProjectLocked(name)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -22873,6 +23287,8 @@ func (a *App) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) handleSelectProject(w http.ResponseWriter, r *http.Request) {
+	a.sessionResetMu.Lock()
+	defer a.sessionResetMu.Unlock()
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -22886,6 +23302,10 @@ func (a *App) handleSelectProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := strings.TrimSpace(req.Name)
+	if runningProject := a.persistentAgenticProject(); runningProject != "" && runningProject != name {
+		http.Error(w, "An Agentic session is active in project "+runningProject+". Stop or resolve it before switching projects.", http.StatusConflict)
+		return
+	}
 	previousProject := a.activeProject()
 	projects, err := a.listProjects()
 	if err != nil {
@@ -22925,9 +23345,12 @@ func (a *App) handleSelectProject(w http.ResponseWriter, r *http.Request) {
 	} else if clearedReviewerReports > 0 {
 		a.logf("system", "info", "Cleared %d stale Observer report(s) for project %s after project switch", clearedReviewerReports, name)
 	}
+	if err := a.restoreLockedWorkModeModels(name); err != nil {
+		a.logf("system", "warn", "Could not restore locked Work Mode models: %v", err)
+	}
 	var session activeSessionFile
 	if current, ok := a.activeSessionSnapshot(); !ok || previousProject != name {
-		session, err = a.rotateActiveSession(name)
+		session, err = a.setBrowserSessionProjectLocked(name)
 	} else {
 		if syncErr := a.syncActiveSessionFromRuntime(); syncErr != nil {
 			err = syncErr
@@ -22941,6 +23364,9 @@ func (a *App) handleSelectProject(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
+	}
+	if err := a.syncActiveSessionFromRuntime(); err != nil {
+		a.logf("system", "warn", "Could not persist selected model state: %v", err)
 	}
 	a.logf("system", "info", "Selected active project %s with active session %s", name, session.SessionID)
 	projects, _ = a.listProjects()
@@ -23090,6 +23516,7 @@ func sessionResetDiagnosticsFromRequest(r *http.Request) sessionResetDiagnostics
 		diag.Source = strings.TrimSpace(r.URL.Query().Get("source"))
 	}
 
+	diag.Confirmed = req.Confirmed
 	diag.ClientActiveProject = strings.TrimSpace(req.ClientActiveProject)
 	diag.ClientPath = strings.TrimSpace(req.Path)
 	diag.VisibilityState = strings.TrimSpace(req.VisibilityState)
@@ -23097,25 +23524,59 @@ func sessionResetDiagnosticsFromRequest(r *http.Request) sessionResetDiagnostics
 }
 
 func (a *App) handleSessionReset(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	a.sessionResetMu.Lock()
+	defer a.sessionResetMu.Unlock()
 	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		http.Error(w, "method not allowed", 405)
+		return
+	}
+	if _, exists := a.activeSessionSnapshot(); !exists {
+		writeJSON(w, 409, map[string]string{"error": "session_unattached", "message": "Sign in first."})
 		return
 	}
 	if !a.requireActiveSessionMatch(w, r) {
 		return
 	}
 	diag := sessionResetDiagnosticsFromRequest(r)
-	_, projects, err := a.resetBrowserSession(diag, false)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	if !diag.Confirmed || diag.Source != "frontend.restartSession" || !strings.EqualFold(diag.VisibilityState, "visible") {
+		writeJSON(w, 409, map[string]string{"error": "session_confirmation_required", "message": "Use the confirmed Restart Session action from a visible tab."})
 		return
 	}
-	writeJSON(w, http.StatusOK, projectListResponse{ActiveProject: a.activeProject(), Projects: projects})
+	if a.persistentAgenticProject() != "" {
+		writeJSON(w, 409, map[string]string{"error": "session_busy", "message": "Stop or resolve the active Agentic task before restarting the session."})
+		return
+	}
+	a.mu.RLock()
+	busy := len(a.activeCancels) > 0 || len(a.activeOutfitRunsByProject) > 0
+	a.mu.RUnlock()
+	if busy || a.browserSessionOps > 0 || len(a.workModeLockedRequests) > 0 || len(a.modelActivitySnapshot()) > 0 {
+		writeJSON(w, 409, map[string]string{"error": "session_busy", "message": "Wait for active requests to finish or stop them before restarting the session."})
+		return
+	}
+	if err := a.clearPersistentWorkModeCheckpointsLocked(); err != nil {
+		http.Error(w, "Could not clear saved session: "+err.Error(), 500)
+		return
+	}
+	session, projects, err := a.resetBrowserSessionLocked(diag, true)
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	a.mu.Lock()
+	a.workModeSessionsByProject = map[string]workModeSessionState{}
+	a.mu.Unlock()
+	if err = resetWorkModeAttachmentWorkspace(a.cfg.WorkRoot); err != nil {
+		a.logf("system", "warn", "Could not clear temporary session attachments: %v", err)
+	}
+	writeJSON(w, 200, projectListResponse{ActiveProject: a.activeProject(), Projects: projects, SessionID: session.SessionID})
 }
 
-func (a *App) resetBrowserSession(diag sessionResetDiagnostics, establishNewSession bool) (activeSessionFile, []projectInfo, error) {
-	a.sessionResetMu.Lock()
-	defer a.sessionResetMu.Unlock()
+// Caller holds sessionResetMu across the authorization check and reset.
+func (a *App) resetBrowserSessionLocked(diag sessionResetDiagnostics, establishNewSession bool) (activeSessionFile, []projectInfo, error) {
+	if err := a.resetWorkModeUsage(); err != nil {
+		return activeSessionFile{}, nil, workModeUsageError(err)
+	}
 	activeProjectBefore := a.activeProject()
 	a.clearLogs()
 	if diag.Reason == "" {
@@ -23132,14 +23593,18 @@ func (a *App) resetBrowserSession(diag sessionResetDiagnostics, establishNewSess
 	if err := a.clearAllReviewerOutputStates(); err != nil {
 		a.logf("system", "warn", "Failed clearing observer reports during session reset: %v", err)
 	}
-	a.clearWorkModeWebshots("session reset")
-	a.resetProjectSessionState()
+	if a.persistentAgenticProject() == "" {
+		a.clearWorkModeWebshots("session reset")
+		a.resetProjectSessionState()
+	} else {
+		a.logf("system", "info", "Retaining backend Agentic execution state through browser session reset")
+	}
 	a.clearAllLastMergedFiles()
 	a.resetSessionTokenUsage()
 	var session activeSessionFile
 	var sessionErr error
 	if establishNewSession {
-		session, sessionErr = a.rotateActiveSession("")
+		session, sessionErr = a.rotateActiveSession(a.persistentAgenticProject())
 	} else {
 		sessionErr = a.clearActiveSession()
 	}
@@ -23226,6 +23691,8 @@ func (a *App) handleUpdateProject(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) handleDeleteProject(w http.ResponseWriter, r *http.Request) {
+	a.sessionResetMu.Lock()
+	defer a.sessionResetMu.Unlock()
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -23241,6 +23708,10 @@ func (a *App) handleDeleteProject(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(req.Name)
 	if err := a.validateProjectName(name); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if a.persistentAgenticProject() == name {
+		http.Error(w, "Cannot delete a project while an Agentic task is active in it.", http.StatusConflict)
 		return
 	}
 	for _, model := range a.cfg.Models {
@@ -23268,14 +23739,15 @@ func (a *App) handleDeleteProject(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		if err := a.clearActiveSession(); err != nil {
+		if _, err := a.setBrowserSessionProjectLocked(""); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 	}
 	a.logf("system", "warn", "Deleted project %s", name)
 	projects, _ := a.listProjects()
-	writeJSON(w, http.StatusOK, projectListResponse{ActiveProject: a.activeProject(), Projects: projects})
+	session, _ := a.activeSessionSnapshot()
+	writeJSON(w, http.StatusOK, projectListResponse{ActiveProject: a.activeProject(), Projects: projects, SessionID: session.SessionID})
 }
 
 func modelIDString(id int) string { return strconv.Itoa(id) }
@@ -23495,59 +23967,36 @@ func newReviewerOutputState(model ModelConfig, projectName, rawResponse string) 
 }
 
 func (a *App) clearAllReviewerOutputStates() error {
-	var firstErr error
-	seen := map[string]bool{}
-	walkErr := filepath.WalkDir(a.cfg.WorkRoot, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			if firstErr == nil {
-				firstErr = err
-			}
-			return nil
-		}
-		if d.IsDir() || filepath.Base(path) != "latest_reviewer_output.json" {
-			return nil
-		}
-		cleanPath := filepath.Clean(path)
-		if seen[cleanPath] {
-			return nil
-		}
-		seen[cleanPath] = true
-		if removeErr := os.Remove(cleanPath); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) && firstErr == nil {
-			firstErr = removeErr
-		}
-		return nil
-	})
-	if walkErr != nil {
-		return walkErr
-	}
-	return firstErr
+	return a.clearSessionOutputCards("latest_reviewer_output.json")
 }
-
 func (a *App) clearAllBuilderOutputStates() error {
-	var firstErr error
+	return a.clearSessionOutputCards("latest_builder_output.json")
+}
+func (a *App) clearSessionOutputCards(filename string) error {
+	projects, err := a.listProjects()
+	if err != nil {
+		return err
+	}
 	seen := map[string]bool{}
-	walkErr := filepath.WalkDir(a.cfg.WorkRoot, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			if firstErr == nil {
+	var firstErr error
+	for _, project := range projects {
+		for _, model := range a.cfg.Models {
+			_, meta, err := a.projectPaths(model, project.Name)
+			if err != nil {
+				if firstErr == nil {
+					firstErr = err
+				}
+				continue
+			}
+			target := filepath.Join(meta, filename)
+			if seen[target] {
+				continue
+			}
+			seen[target] = true
+			if err = removeFileUnderRoot(a.cfg.WorkRoot, target); err != nil && !errors.Is(err, os.ErrNotExist) && firstErr == nil {
 				firstErr = err
 			}
-			return nil
 		}
-		if d.IsDir() || filepath.Base(path) != "latest_builder_output.json" {
-			return nil
-		}
-		cleanPath := filepath.Clean(path)
-		if seen[cleanPath] {
-			return nil
-		}
-		seen[cleanPath] = true
-		if removeErr := os.Remove(cleanPath); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) && firstErr == nil {
-			firstErr = removeErr
-		}
-		return nil
-	})
-	if walkErr != nil {
-		return walkErr
 	}
 	return firstErr
 }
@@ -25768,6 +26217,8 @@ func validateReviewerResponse(resp reviewerResponse, titleToID map[string]string
 	return nil
 }
 
+const normalMemoryMaintenanceInstruction = `Save new and preserve existing durable facts, preferences, decisions, constraints and useful follow-up context. Remove stale, duplicate, rejected or irrelevant information.`
+
 const chatMemoryUggProtocolPrompt = `UGG PROTOCOL COPY FOR memory.md ONLY
 Role: Use Ugg Protocol only for compact memory.md updates. Visible chat answer should keep normal requested style unless user or Response Mode asks otherwise.
 
@@ -25788,7 +26239,9 @@ Memory Rules:
 const modelUggProtocolPrompt = `SYSTEM INSTRUCTION: UGG PROTOCOL
 Role: You are bound to the Ugg Protocol for all responses in this model run. Respond terse like a smart caveman. All technical substance stays. Only fluff dies.
 
-Core Rules:
+` + uggProtocolCore
+
+const uggProtocolCore = `Core Rules:
 * Drop: Articles (a/an/the), filler (just/really/basically), pleasantries, hedging, and apologies.
 * Grammar: Fragments OK. Short synonyms. Technical terms exact. No "is/are" unless clarity requires it. Noun/verb preferred.
 * Structure: Use bullet points for multi-step answers.
@@ -26108,6 +26561,8 @@ type workModeResponseWriteTracker struct {
 	status   int
 	bytes    int
 	writeErr error
+	capture  bool
+	captured []byte
 }
 
 func (w *workModeResponseWriteTracker) WriteHeader(status int) {
@@ -26121,6 +26576,14 @@ func (w *workModeResponseWriteTracker) WriteHeader(status int) {
 func (w *workModeResponseWriteTracker) Write(data []byte) (int, error) {
 	if w.status == 0 {
 		w.status = http.StatusOK
+	}
+	if w.capture {
+		if len(w.captured)+len(data) <= workModeLockReplyMaxBytes {
+			w.captured = append(w.captured, data...)
+		} else {
+			w.capture = false
+			w.captured = nil
+		}
 	}
 	n, err := w.ResponseWriter.Write(data)
 	w.bytes += n
@@ -26183,7 +26646,21 @@ func (a *App) withWorkModeRecovery(route string, next http.HandlerFunc) http.Han
 		var tracker *workModeResponseWriteTracker
 		startedAt := time.Now()
 		if cleanRoute == "/api/work-mode/send" {
-			tracker = &workModeResponseWriteTracker{ResponseWriter: w}
+			project, generation, duplicate := a.beginLockedWorkModeReceipt(r, requestID)
+			if duplicate {
+				http.Error(w, "This checkpointed Work Mode request was already received. It will not be repeated.", http.StatusConflict)
+				return
+			}
+			tracker = &workModeResponseWriteTracker{ResponseWriter: w, capture: generation != ""}
+			if generation != "" {
+				defer func() {
+					status := tracker.status
+					if status == 0 {
+						status = 200
+					}
+					a.finishLockedWorkModeReceipt(project, generation, requestID, status, tracker.captured)
+				}()
+			}
 			responseWriter = tracker
 			defer func() {
 				status := tracker.status
@@ -27347,7 +27824,7 @@ Rules:
 - The corrections apply only when the configured model acts as an AI Builder in AgentGO Work Mode.
 - Keep the complete file compact.`)
 	input := strings.TrimSpace(fmt.Sprintf("BUILDER MODEL: %s\n\nEXPECTED BEHAVIOR:\n%s\n\nDETECTED FAILURE:\n%s\n\nRELEVANT RESPONSE EXCERPT:\n%s\n\nEXISTING MODEL CORRECTIONS:\n%s", builder.Label, candidate.Expected, candidate.Failure, previewForLog(candidate.ResponseExcerpt, 2000), existing))
-	result, err := a.callStructuredTextModel(context.Background(), observer, instructions, input, false, nil)
+	result, err := a.callStructuredTextModel(a.withWorkModeUsage(withModelActivityRole(context.Background(), "Observer")), observer, instructions, input, false, nil)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
