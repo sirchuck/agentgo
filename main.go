@@ -1491,6 +1491,7 @@ const (
 	workModeStatusFinalizing         = "finalizing"
 	workModeStatusFinalized          = "finalized"
 	workModeStatusEmergencyStopped   = "emergency_stopped"
+	workModeStatusCanceled           = "canceled"
 
 	workModeCallOwnerNone     = "none"
 	workModeCallOwnerWorker   = "worker"
@@ -1530,9 +1531,10 @@ type workModeSessionRequest struct {
 }
 
 type workModeSessionResponse struct {
-	OK      bool                 `json:"ok"`
-	State   workModeSessionState `json:"state"`
-	Message string               `json:"message,omitempty"`
+	OK            bool                       `json:"ok"`
+	State         workModeSessionState       `json:"state"`
+	Message       string                     `json:"message,omitempty"`
+	CancelRequest workModeCancelAvailability `json:"cancelRequest"`
 }
 
 type workModeRoleSelection struct {
@@ -2618,9 +2620,10 @@ type waveStatusState struct {
 }
 
 type activeCancelEntry struct {
-	ExecutionID string
-	ProjectName string
-	Cancel      context.CancelFunc
+	ExecutionID  string
+	ProjectName  string
+	Cancel       context.CancelFunc
+	CancelMethod string // only verified cancelable Work Mode transports
 }
 
 type diagnosticsFileRef struct {
@@ -3219,6 +3222,7 @@ func main() {
 	mux.HandleFunc("/api/work-mode/url/capture", app.withWorkModeRecovery("/api/work-mode/url/capture", app.handleWorkModeURLCapture))
 	mux.HandleFunc("/api/work-mode/session-lock", app.withWorkModeRecovery("/api/work-mode/session-lock", app.handleWorkModeSessionLock))
 	mux.HandleFunc("/api/work-mode/session", app.withWorkModeRecovery("/api/work-mode/session", app.handleWorkModeSession))
+	mux.HandleFunc("/api/work-mode/request/cancel", app.withWorkModeRecovery("/api/work-mode/request/cancel", app.handleWorkModeRequestCancel))
 	mux.HandleFunc("/api/work-mode/attachments", app.withWorkModeRecovery("/api/work-mode/attachments", app.handleWorkModeAttachments))
 	mux.HandleFunc("/api/work-mode/transcript/export", app.withWorkModeRecovery("/api/work-mode/transcript/export", app.handleWorkModeTranscriptExport))
 	mux.HandleFunc("/api/work-mode/terminal/info", app.withWorkModeRecovery("/api/work-mode/terminal/info", app.handleWorkModeTerminalInfo))
@@ -5809,14 +5813,24 @@ func workModeJSONSchema() map[string]any {
 	}
 }
 
-const workModeSmallModelPolishPassInstruction = `Revise only the "reply" field to follow the AGENTGO STYLING INSTRUCTIONS below. Preserve the AI Builder response's meaning and do not change its warnings, memory, file operations, artifacts, or other decisions. Return only one complete AgentGO Work Mode JSON object. Do not add, remove, or reinterpret any requested work.`
+const workModeSmallModelPolishPassInstruction = `Revise only the "reply" field to follow the AGENTGO STYLING INSTRUCTIONS below, unless the original user request requires JSON-only output; in that case, preserve the complete user JSON inside "reply" without adding styling or other text. Preserve the AI Builder response's meaning and do not change its warnings, memory, file operations, artifacts, or other decisions. Return only one complete AgentGO Work Mode JSON object. Do not add, remove, or reinterpret any requested work.`
+
+const workModeUserRequestedJSONInstruction = `USER-REQUESTED JSON OUTPUT
+
+Always preserve AgentGO's required JSON envelope and fields.
+
+If the user requests JSON, place their complete JSON inside AgentGO's "reply" field as a valid, escaped JSON string, following the user's requested structure or schema exactly.
+
+For JSON-only user requests, include no explanations, Markdown, HTML, or additional text inside "reply".
+
+AgentGO will display the decoded "reply" contents unchanged.`
 
 const workModeFinalOutputRequirementInstruction = `FINAL OUTPUT REQUIREMENT
 
 Return exactly one valid AgentGO Work Mode JSON object (RFC 8259). Put the visible answer in "reply" and file operations, artifacts, memory, and warnings in their designated fields. Escape JSON strings correctly. No Markdown fences or content outside the JSON object.`
 
 func appendWorkModeFinalOutputRequirement(instructions string) string {
-	return joinNonEmptyWithDoubleNewlines(strings.TrimSpace(instructions), workModeFinalOutputRequirementInstruction)
+	return joinNonEmptyWithDoubleNewlines(strings.TrimSpace(instructions), workModeUserRequestedJSONInstruction, workModeFinalOutputRequirementInstruction)
 }
 
 const workModeHTMLPreviewResponsesInstruction = `HTML PREVIEW RESPONSES
@@ -6490,6 +6504,9 @@ func (a *App) repairAndParseWorkModeAdapterResponse(ctx context.Context, model M
 }
 
 func (a *App) parseOrRepairWorkModeAdapterResponse(ctx context.Context, model ModelConfig, payload adapterRequestPayload, resp adapters.Response, projectworkRoot, projectName string) (workModeAIResponse, adapters.Response, error) {
+	if err := workModeIncompleteOutputError(resp); err != nil {
+		return workModeAIResponse{}, resp, err
+	}
 	parsed, err := parseWorkModeAdapterResponse(resp, projectworkRoot, projectName)
 	if err == nil {
 		return parsed, resp, nil
@@ -6540,6 +6557,9 @@ func (a *App) repairAndParseWorkModeObserverResponse(ctx context.Context, model 
 }
 
 func (a *App) parseOrRepairWorkModeObserverResponse(ctx context.Context, model ModelConfig, payload adapterRequestPayload, resp adapters.Response) (workModeObserverResponse, adapters.Response, error) {
+	if err := workModeIncompleteOutputError(resp); err != nil {
+		return workModeObserverResponse{}, resp, err
+	}
 	parsed, err := parseWorkModeObserverResponse(resp.Text)
 	if err == nil {
 		return parsed, resp, nil
@@ -7096,6 +7116,8 @@ func (a *App) waitForWorkModeObserverLoopClearance(ctx context.Context, projectN
 		switch strings.TrimSpace(state.Status) {
 		case workModeStatusEmergencyStopped:
 			return state, "emergency", context.Canceled
+		case workModeStatusCanceled:
+			return state, "canceled", context.Canceled
 		case workModeStatusFinalized:
 			return state, "finalized", nil
 		case workModeStatusPausedAfterCurrent:
@@ -7111,12 +7133,12 @@ func (a *App) waitForWorkModeObserverLoopClearance(ctx context.Context, projectN
 	}
 }
 
-func (a *App) setWorkModeObserverActiveCall(projectName, executionID, modelID, owner string, cancel context.CancelFunc) {
+func (a *App) setWorkModeObserverActiveCall(projectName, executionID, modelID, owner string, cancel context.CancelFunc, adapter string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	a.setActiveCancelLocked(modelID, projectName, executionID, cancel)
+	a.setWorkModeActiveCancelLocked(modelID, projectName, executionID, cancel, adapter)
 	state := a.workModeSessionsByProject[projectName]
-	if strings.TrimSpace(state.ExecutionID) == executionID {
+	if strings.TrimSpace(state.ExecutionID) == executionID && state.Status != workModeStatusCanceled {
 		state.ActiveCallOwner = owner
 		state.Status = workModeStatusRunning
 		state.UpdatedAt = time.Now().Format(time.RFC3339)
@@ -7138,7 +7160,7 @@ func (a *App) clearWorkModeObserverActiveCall(projectName, executionID, modelID 
 
 func workModeReviewStatusAfterCompletedCall(currentStatus string) string {
 	switch strings.TrimSpace(currentStatus) {
-	case workModeStatusPausedAfterCurrent, workModeStatusFinalized, workModeStatusEmergencyStopped:
+	case workModeStatusPausedAfterCurrent, workModeStatusFinalized, workModeStatusEmergencyStopped, workModeStatusCanceled:
 		return strings.TrimSpace(currentStatus)
 	default:
 		return workModeStatusRunning
@@ -7625,7 +7647,7 @@ func (a *App) updateWorkModeSessionStage(projectName, executionID, stageMessage,
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	state := a.workModeSessionsByProject[projectName]
-	if executionID != "" && strings.TrimSpace(state.ExecutionID) != executionID {
+	if (executionID != "" && strings.TrimSpace(state.ExecutionID) != executionID) || state.Status == workModeStatusCanceled {
 		return state.clone()
 	}
 	state.StageMessage = strings.TrimSpace(stageMessage)
@@ -8167,7 +8189,7 @@ func (a *App) handleWorkModeSession(w http.ResponseWriter, r *http.Request) {
 				state = workModeSessionState{ProjectName: projectName, Mode: workModeModeNormal, Status: workModeStatusFinalized, MaxPasses: 3, ActiveCallOwner: workModeCallOwnerNone, UpdatedAt: time.Now().Format(time.RFC3339)}
 			}
 		}
-		writeJSON(w, http.StatusOK, workModeSessionResponse{OK: true, State: state, Message: "Work Mode session state loaded."})
+		writeJSON(w, http.StatusOK, workModeSessionResponse{OK: true, State: state, Message: "Work Mode session state loaded.", CancelRequest: a.workModeCancelSnapshot(projectName)})
 	case http.MethodPost:
 		var req workModeSessionRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -8581,7 +8603,7 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 			workerStage = "Sending Observer feedback to AI Builder..."
 		}
 		a.updateWorkModeSessionStage(projectName, executionID, workerStage, workModeCallOwnerWorker)
-		a.setWorkModeObserverActiveCall(projectName, executionID, workerModelID, workModeCallOwnerWorker, cancel)
+		a.setWorkModeObserverActiveCall(projectName, executionID, workerModelID, workModeCallOwnerWorker, cancel, worker.Adapter)
 		adapterResp, err := a.executeAdapterResponse(ctx, worker, workerPayload)
 		if err != nil {
 			a.clearWorkModeObserverActiveCall(projectName, executionID, workerModelID)
@@ -8625,6 +8647,12 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 				workerResponsePayload = polishPayload
 			}
 		}
+		if ctx.Err() != nil || a.workModeRequestCanceled(projectName, executionID) {
+			a.clearWorkModeObserverActiveCall(projectName, executionID, workerModelID)
+			cancel()
+			http.Error(w, "Work Mode request canceled. No new output was applied.", http.StatusConflict)
+			return
+		}
 		a.updateWorkModeSessionStage(projectName, executionID, "Finalizing AI Builder response...", workModeCallOwnerWorker)
 		a.clearWorkModeObserverActiveCall(projectName, executionID, workerModelID)
 		parsed, repairedResp, err := a.parseOrRepairWorkModeAdapterResponse(ctx, worker, workerResponsePayload, adapterResp, projectworkRoot, projectName)
@@ -8632,6 +8660,11 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 		if err != nil {
 			a.logf(workerModelID, "warn", "Observer Review Worker response parse failed: %v", err)
 			diagnostic := a.publishWorkModeFailureDiagnostic(projectName, worker, executionID, fmt.Sprintf("Worker Pass %d Response Rejected", pass), "response parsing or schema validation", http.StatusBadGateway, err, workerResponsePayload, repairedResp, nil)
+			if isWorkModeIncompleteOutputError(err) {
+				a.finishWorkModeIncompleteCall(projectName, executionID)
+				writeWorkModeFailure(w, http.StatusBadGateway, "work_mode_output_limit", err.Error(), diagnostic, nil)
+				return
+			}
 			writeWorkModeJSONError(w, err, repairedResp.Text, diagnostic, newWorkModeCorrectionCandidate(worker, "Invalid Work Mode JSON response", "Return exactly one valid AgentGO Work Mode JSON envelope matching the schema.", err.Error(), repairedResp.Text, diagnostic))
 			return
 		}
@@ -8646,6 +8679,10 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 			return
 		}
 		if finalFromCancel() {
+			return
+		}
+		if !a.finishWorkModeCancelablePhase(projectName, executionID) {
+			http.Error(w, "Work Mode request canceled or replaced. No new output was applied.", http.StatusConflict)
 			return
 		}
 		changed, skipped, blocked, diffFiles, err := workModeApplyAuthorizedFileOpsToTmpWork(projectworkRoot, projectName, parsed.Files, parsed.Artifacts, limits, workModeIncludedFileSet(updateableFiles))
@@ -8740,7 +8777,7 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 		obsCtx, obsCancel := context.WithCancel(withModelActivityRole(usageContext, "Observer"))
 		observerModelID := modelIDString(observer.ID)
 		a.updateWorkModeSessionStage(projectName, executionID, "Sending response to Observer...", workModeCallOwnerObserver)
-		a.setWorkModeObserverActiveCall(projectName, executionID, observerModelID, workModeCallOwnerObserver, obsCancel)
+		a.setWorkModeObserverActiveCall(projectName, executionID, observerModelID, workModeCallOwnerObserver, obsCancel, observer.Adapter)
 		observerResp, err := a.executeAdapterResponse(obsCtx, observer, observerPayload)
 		a.clearWorkModeObserverActiveCall(projectName, executionID, observerModelID)
 		if err != nil {
@@ -8761,10 +8798,21 @@ func (a *App) handleWorkModeObserverReviewSend(w http.ResponseWriter, req workMo
 			obsCancel()
 			return
 		}
+		if obsCtx.Err() != nil || a.workModeRequestCanceled(projectName, executionID) {
+			obsCancel()
+			http.Error(w, "Work Mode request canceled.", http.StatusConflict)
+			return
+		}
 		a.updateWorkModeSessionStage(projectName, executionID, "Finalizing Observer response...", workModeCallOwnerObserver)
 		observerParsed, repairedObserverResp, err := a.parseOrRepairWorkModeObserverResponse(obsCtx, observer, observerPayload, observerResp)
 		obsCancel()
 		if err != nil {
+			if isWorkModeIncompleteOutputError(err) {
+				a.finishWorkModeIncompleteCall(projectName, executionID)
+				diagnostic := a.publishWorkModeFailureDiagnostic(projectName, observer, executionID, "Observer Response Rejected", "max_output_tokens", http.StatusBadGateway, err, observerPayload, repairedObserverResp, nil)
+				writeWorkModeFailure(w, http.StatusBadGateway, "work_mode_output_limit", err.Error(), diagnostic, nil)
+				return
+			}
 			note := "Observer returned invalid review JSON, so AgentGO finalized the latest completed Worker pass. Review tmp-work, then merge selected draft files or use Merge all."
 			a.logf(observerModelID, "warn", "Observer Review Observer response parse failed: %v", err)
 			reviewMessages = append(reviewMessages, workModeReviewMessage{Owner: workModeCallOwnerObserver, Pass: pass, Reply: "Observer JSON parse failed: " + err.Error(), HasInput: workModeMaybeJSONBoolPtr(false)})
@@ -9089,7 +9137,7 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithCancel(a.withWorkModeUsage(copyModelActivitySession(context.Background(), r.Context())))
 	executionID := "workmode-" + strconv.FormatInt(time.Now().UnixNano(), 10)
 	a.mu.Lock()
-	a.setActiveCancelLocked(modelIDString(model.ID), projectName, executionID, cancel)
+	a.setWorkModeActiveCancelLocked(modelIDString(model.ID), projectName, executionID, cancel, model.Adapter)
 	if agenticTaskID != "" {
 		a.setActiveCancelLocked(agenticBuilderCancelKey(agenticTaskID), projectName, executionID, cancel)
 	}
@@ -9147,7 +9195,9 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 			}
 			if errors.Is(err, context.Canceled) {
 				a.mu.Lock()
-				a.updateWorkModeSessionStatusLocked(projectName, workModeStatusEmergencyStopped, workModeCallOwnerNone)
+				if !a.workModeRequestCanceledLocked(projectName, executionID) {
+					a.updateWorkModeSessionStatusLocked(projectName, workModeStatusEmergencyStopped, workModeCallOwnerNone)
+				}
 				a.mu.Unlock()
 				http.Error(w, "Work Mode request canceled", http.StatusGatewayTimeout)
 				return
@@ -9161,17 +9211,32 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 			writeWorkModeFailure(w, http.StatusBadGateway, "work_mode_provider_failed", err.Error(), diagnostic, nil)
 			return
 		}
+		if ctx.Err() != nil || a.workModeRequestCanceled(projectName, executionID) {
+			http.Error(w, "Work Mode request canceled. No new output was applied.", http.StatusConflict)
+			return
+		}
+		if err := workModeIncompleteOutputError(adapterResp); err != nil {
+			a.finishWorkModeIncompleteCall(projectName, executionID)
+			diagnostic := a.publishWorkModeFailureDiagnostic(projectName, model, executionID, "Response Incomplete", "max_output_tokens", http.StatusBadGateway, err, requestPayload, adapterResp, nil)
+			writeWorkModeFailure(w, http.StatusBadGateway, "work_mode_output_limit", err.Error(), diagnostic, nil)
+			return
+		}
 		if !req.Agentic.Enabled {
 			var repairedResp adapters.Response
 			parsed, repairedResp, err = a.parseOrRepairWorkModeAdapterResponse(ctx, model, requestPayload, adapterResp, projectworkRoot, projectName)
 			if err != nil {
-				if retryIndex < retryLimit && workModeResponseErrorRetryable(err) {
+				if !isWorkModeIncompleteOutputError(err) && retryIndex < retryLimit && workModeResponseErrorRetryable(err) {
 					retryIndex++
 					a.logf(modelIDString(model.ID), "warn", "Work Mode response could not be read for project %s; Retry %d of %d: %v", projectName, retryIndex, retryLimit, err)
 					continue
 				}
 				a.logf(modelIDString(model.ID), "warn", "Work Mode response parse failed: %v", err)
 				diagnostic := a.publishWorkModeFailureDiagnostic(projectName, model, executionID, "Response Rejected", "response parsing or schema validation", http.StatusBadGateway, err, requestPayload, repairedResp, nil)
+				if isWorkModeIncompleteOutputError(err) {
+					a.finishWorkModeIncompleteCall(projectName, executionID)
+					writeWorkModeFailure(w, http.StatusBadGateway, "work_mode_output_limit", err.Error(), diagnostic, nil)
+					return
+				}
 				writeWorkModeJSONError(w, err, repairedResp.Text, diagnostic, newWorkModeCorrectionCandidate(model, "Invalid Work Mode JSON response", "Return exactly one valid AgentGO Work Mode JSON envelope matching the schema.", err.Error(), repairedResp.Text, diagnostic))
 				return
 			}
@@ -9189,7 +9254,9 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 		if polishErr != nil {
 			if errors.Is(polishErr, context.Canceled) {
 				a.mu.Lock()
-				a.updateWorkModeSessionStatusLocked(projectName, workModeStatusEmergencyStopped, workModeCallOwnerNone)
+				if !a.workModeRequestCanceledLocked(projectName, executionID) {
+					a.updateWorkModeSessionStatusLocked(projectName, workModeStatusEmergencyStopped, workModeCallOwnerNone)
+				}
 				a.mu.Unlock()
 				http.Error(w, "Work Mode request canceled", http.StatusGatewayTimeout)
 				return
@@ -9224,6 +9291,10 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Agentic task was interrupted before the Builder response completed. Nothing from this response was applied.", http.StatusConflict)
 			return
 		}
+	}
+	if ctx.Err() != nil || a.workModeRequestCanceled(projectName, executionID) {
+		http.Error(w, "Work Mode request canceled. No new output was applied.", http.StatusConflict)
+		return
 	}
 	normalizationDiagnostics := []diagnosticsEntry{}
 	var correctionCandidate *workModeCorrectionCandidate
@@ -9306,6 +9377,10 @@ func (a *App) handleWorkModeSend(w http.ResponseWriter, r *http.Request) {
 	limits, err := a.loadProjectLimits(projectName)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if !a.finishWorkModeCancelablePhase(projectName, executionID) {
+		http.Error(w, "Work Mode request canceled or replaced. No new output was applied.", http.StatusConflict)
 		return
 	}
 	changed := []string{}

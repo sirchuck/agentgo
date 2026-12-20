@@ -3474,6 +3474,7 @@ body.deaddrop-popover-open {
 .work-mode-header{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1180px;margin:0 auto;width:100%}
 .work-mode-heading-line{display:flex;align-items:baseline;gap:9px;min-width:0;line-height:1.1}.work-mode-heading-arrow{color:rgba(245,166,215,.72);font-weight:950}.work-mode-tabs{max-width:1180px;width:100%;margin:6px auto 0;display:flex;align-items:center;gap:7px;min-height:36px;overflow-x:auto;overflow-y:hidden;padding:0 2px 2px;scrollbar-width:none}.work-mode-tabs::-webkit-scrollbar{width:0;height:0}.work-mode-tab-list{display:flex;align-items:center;gap:7px;min-width:0}.work-mode-tab{appearance:none;display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:230px;height:34px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.055);color:rgba(245,247,251,.64);padding:0 7px 0 10px;font:inherit;font-size:.78rem;font-weight:850;cursor:pointer}.work-mode-tab:hover{background:rgba(255,255,255,.09);color:#fff}.work-mode-tab.is-active{border-color:rgba(74,163,255,.44);background:rgba(74,163,255,.13);color:var(--work-blue);box-shadow:0 0 0 2px rgba(74,163,255,.08)}.work-mode-tab.is-terminal-owner{border-color:rgba(255,226,124,.58);background:rgba(255,226,124,.14);color:var(--work-yellow);box-shadow:0 0 0 2px rgba(255,226,124,.10),0 8px 22px rgba(0,0,0,.16)}.work-mode-tab-dot{width:7px;height:7px;flex:0 0 7px;border-radius:999px;background:rgba(245,247,251,.34)}.work-mode-tab.is-active .work-mode-tab-dot{background:var(--work-blue);box-shadow:0 0 0 3px rgba(74,163,255,.16)}.work-mode-tab.is-terminal-owner .work-mode-tab-dot{background:var(--work-yellow);box-shadow:0 0 0 3px rgba(255,226,124,.17)}.work-mode-tab-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.work-mode-tab-close{appearance:none;width:20px;height:20px;flex:0 0 20px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:.92rem;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.work-mode-tab-close:hover{background:rgba(255,255,255,.12);color:#fff}.work-mode-tab-add{appearance:none;width:34px;height:34px;flex:0 0 34px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.055);color:rgba(245,247,251,.78);font:inherit;font-size:1.2rem;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}.work-mode-tab-add:hover{background:rgba(74,163,255,.16);border-color:rgba(74,163,255,.38);color:#fff}
 .work-mode-kicker{font-size:.78rem;font-weight:950;letter-spacing:.09em;text-transform:uppercase;color:var(--work-pink);white-space:nowrap}
+.work-mode-header-cancel{appearance:none;flex:0 0 auto;margin-left:12px;padding:6px 11px;border:1px solid rgba(255,150,150,.52);border-radius:8px;background:rgba(255,90,90,.12);color:#ffe6e6;font:inherit;font-size:.76rem;font-weight:850;cursor:pointer;white-space:nowrap}.work-mode-header-cancel:hover,.work-mode-header-cancel:focus-visible{background:rgba(255,90,90,.24);border-color:#ff9696;outline-offset:2px}.work-mode-header-cancel[hidden]{display:none!important}@media(max-width:620px){.work-mode-header-cancel{font-size:.7rem;margin-left:4px;padding:5px 7px}.work-mode-heading-line{flex-wrap:wrap}}
 .work-mode-title{min-width:0;margin:0;font-size:.94rem;line-height:1.1;font-weight:950;letter-spacing:.01em;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .work-mode-subtitle{margin:8px 0 0;max-width:720px;color:rgba(245,247,251,.68);font-size:.98rem;line-height:1.45}
 .work-mode-stage{max-width:1180px;width:100%;height:calc(100vh - 103px);margin:8px auto 0;border:1px solid rgba(255,255,255,.10);border-radius:28px;background:rgba(255,255,255,.045);box-shadow:0 24px 58px rgba(0,0,0,.30);overflow-y:auto;overflow-x:hidden;padding:26px 28px 220px;text-align:left;scrollbar-width:none}.work-mode-stage::-webkit-scrollbar{width:0;height:0}
@@ -7211,6 +7212,8 @@ body.deaddrop-popover-open {
 </style>
 <link rel="stylesheet" href="/assets/ag3-studio.css?v=526"/>
 <script type="module" src="/assets/work-mode-status.mjs"></script>
+<link rel="stylesheet" href="/assets/work-mode-json.css?v=531"/>
+<script type="module" src="/assets/work-mode-json.mjs?v=531"></script>
 <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
 </head>
 <body>
@@ -7548,7 +7551,7 @@ body.deaddrop-popover-open {
 </aside>
 <main class="work-mode-main">
 <header class="work-mode-header">
-<div class="work-mode-heading-line"><span class="work-mode-kicker">AgentGO Work Mode</span><span class="work-mode-heading-arrow" aria-hidden="true">→</span><h2 class="work-mode-title" id="workModeTitle">Workspace</h2></div>
+<div class="work-mode-heading-line"><span class="work-mode-kicker">AgentGO Work Mode</span><span class="work-mode-heading-arrow" aria-hidden="true">→</span><h2 class="work-mode-title" id="workModeTitle">Workspace</h2><button id="workModeCancelRequestBtn" class="work-mode-header-cancel" type="button" hidden aria-label="Cancel the active AI request">Cancel Request</button></div>
 </header>
 <nav class="work-mode-tabs" id="workModeTabs" aria-label="Work Mode conversations"><div class="work-mode-tab-list" id="workModeTabList"></div><button class="work-mode-tab-add" id="workModeAddTabBtn" type="button" aria-label="Start a new Work Mode conversation" title="New conversation">+</button></nav>
 <div class="work-mode-persistent-banner" id="workModePersistentBanner" hidden aria-live="polite">
@@ -8529,6 +8532,7 @@ let workModeSearchRunning = false;
 let workModeSearchPending = false;
 let workModeSearchError = '';
 let workModeSending = false;
+let workModeCancelTarget = null;
 let workModeURLReviewState = { resolve: null, rows: [], collecting: false, controller: null, cancelled: false, omittedCount: 0, webshotTimestamp: '' };
 let workModeURLBrowserAvailable = false;
 let workModeWebshotPreviewState = { messageIndex: -1, webshotIndex: -1 };
@@ -14249,15 +14253,17 @@ function openConfirmModal(options = {}) {
     cancelLabel = 'Cancel',
     destructive = true,
     trigger = document.activeElement || null,
-    elevated = false
+    elevated = false,
+    informational = false
   } = options;
   document.getElementById('confirmModalTitle').textContent = title;
   document.getElementById('confirmModalCopy').textContent = message;
   const cancelBtn = document.getElementById('confirmModalCancelBtn');
   const confirmBtn = document.getElementById('confirmModalConfirmBtn');
   cancelBtn.textContent = cancelLabel;
+  cancelBtn.hidden = !!informational;
   confirmBtn.textContent = confirmLabel;
-  confirmBtn.className = destructive ? 'delete-model-btn' : 'model-primary-btn';
+  confirmBtn.className = (destructive && !informational) ? 'delete-model-btn' : 'model-primary-btn';
   confirmModalState.trigger = trigger;
   modal.classList.toggle('confirm-modal-above-media', !!elevated);
   modal.classList.add('open');
@@ -21324,7 +21330,7 @@ function workModeSpeechTokens(value) {
 function workModeSpeechHighlightSkipsNode(node) {
   const parent = node && node.parentElement;
   if (!parent || typeof parent.closest !== 'function') return false;
-  return !!parent.closest('button,script,style,textarea,select,option,iframe,pre,.work-mode-code-block,.work-mode-code-toolbar,.work-mode-html-preview-controls,.work-mode-html-preview-caption,.work-mode-html-preview-notice');
+  return !!parent.closest('button,script,style,textarea,select,option,iframe,pre,.work-mode-json-explorer,.work-mode-code-block,.work-mode-code-toolbar,.work-mode-html-preview-controls,.work-mode-html-preview-caption,.work-mode-html-preview-notice');
 }
 function workModeSpeechDOMTextNodes(root) {
   const nodes = [];
@@ -22493,6 +22499,27 @@ function workModeReplyHasAllowedHTML(value) {
   const raw = normalizeAgentGOReplyMarkup(value);
   return /<\/?(?:h3|h4|p|ul|ol|li|strong|em|u|code|pre|br|img|span|a|blockquote|hr|table|thead|tbody|tfoot|tr|th|td)\b/i.test(raw);
 }
+// Validation only: the explorer and clipboard retain the original reply text.
+// Bound this cache by both entry count and text length; large replies are not retained here.
+const workModeJSONValidationCache = new Map();
+let workModeJSONValidationCacheChars = 0;
+function workModeReplyIsStandaloneJSON(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw || !/^[\[{"0-9tfn-]/.test(raw)) return false;
+  if (workModeJSONValidationCache.has(raw)) return workModeJSONValidationCache.get(raw);
+  let valid = false;
+  try { JSON.parse(raw); valid = true; } catch (_) {}
+  if (raw.length <= 65536) {
+    while (workModeJSONValidationCache.size >= 64 || workModeJSONValidationCacheChars + raw.length > 262144) {
+      const oldest = workModeJSONValidationCache.keys().next().value;
+      workModeJSONValidationCacheChars -= oldest.length;
+      workModeJSONValidationCache.delete(oldest);
+    }
+    workModeJSONValidationCache.set(raw, valid);
+    workModeJSONValidationCacheChars += raw.length;
+  }
+  return valid;
+}
 function workModeReplyHasMarkdown(value) {
   const raw = String(value || '');
   return /(^|\n)\s*(?:#{1,6}\s+|[-*]\s+|\d+\.\s+|>\s+|```|~~~|---+\s*$)/m.test(raw) || /\*\*[^*\n]+\*\*|`[^`\n]+`|!?\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)/i.test(raw);
@@ -22832,6 +22859,7 @@ function workModeReplyHTMLDetectionText(value) {
   return raw;
 }
 function workModeReplyContainsPreviewableHTML(value) {
+  if (workModeReplyIsStandaloneJSON(value)) return false;
   const raw = workModeReplyHTMLDetectionText(value);
   if (!raw.trim()) return false;
   if (/<!doctype\s+html\b|<\/?(?:html|head|body)\b/i.test(raw)) return true;
@@ -22945,6 +22973,7 @@ function workModePlainTextFromRenderedReplyHTML(html) {
 }
 function workModeHTMLToPlainText(value) {
   const raw = String(value || '');
+  if (workModeReplyIsStandaloneJSON(raw)) return raw;
   if (!workModeReplyHasAllowedHTML(raw) && !workModeReplyHasMarkdown(raw)) return normalizeWorkModeCopiedText(normalizeAgentGOReplyMarkup(raw).replace(/<br\s*\/?\s*>/gi, '\n'));
   return workModePlainTextFromRenderedReplyHTML(sanitizeAgentGOReplyHTML(raw));
 }
@@ -23067,7 +23096,7 @@ function decorateWorkModeCodeBlocks(feed) {
     if (!Number.isFinite(messageIndex)) return;
     let blockIndex = 0;
     body.querySelectorAll('pre').forEach(pre => {
-      if (!(pre instanceof HTMLElement)) return;
+      if (!(pre instanceof HTMLElement) || pre.closest('.work-mode-json-explorer')) return;
       let wrapper = pre.parentElement && pre.parentElement.classList.contains('work-mode-code-block') ? pre.parentElement : null;
       if (!wrapper) {
         wrapper = document.createElement('div');
@@ -23107,7 +23136,7 @@ function reconcileWorkModeRenderedCollapseState(feed) {
   feed.querySelectorAll('.work-mode-message-body[data-work-message-body]').forEach(body => {
     const idx = Number(body.getAttribute('data-work-message-body'));
     const msg = Number.isFinite(idx) ? workModeMessages[idx] : null;
-    if (!msg) return;
+    if (!msg || body.querySelector('.work-mode-json-explorer')) return;
     body.querySelectorAll('img').forEach(img => {
       if (img.dataset.workModeCollapseBound) return;
       img.dataset.workModeCollapseBound = '1';
@@ -23133,15 +23162,27 @@ function reconcileWorkModeRenderedCollapseState(feed) {
 function renderWorkModeMessageBody(value, index, options = {}) {
   const text = String(value || '');
   const allowHTML = options.allowHTML !== false;
-  const hasHTML = allowHTML && workModeReplyHasAllowedHTML(text);
-  const hasMarkdown = allowHTML && workModeReplyHasMarkdown(text);
-  const body = allowHTML
-    ? ((hasHTML || hasMarkdown) ? sanitizeAgentGOReplyHTML(text) : formatWorkModeMessageText(normalizeAgentGOReplyMarkup(text)))
-    : formatWorkModeUserMessageText(text);
+  // JSON is valid content in AgentGO's decoded reply field, not HTML or Markdown.
+  // Escape only for safe DOM insertion; preserve its original line breaks and text.
+  const standaloneJSON = allowHTML && workModeReplyIsStandaloneJSON(text);
+  const structuredFormat = standaloneJSON ? 'json' : ((allowHTML && options.jsonExplorer === true) ? (window.AgentGOJSONExplorer?.detectFormat?.(text) || '') : '');
+  const standaloneStructured = !!structuredFormat;
+  const hasHTML = !standaloneStructured && allowHTML && workModeReplyHasAllowedHTML(text);
+  const hasMarkdown = !standaloneStructured && allowHTML && workModeReplyHasMarkdown(text);
+  const body = standaloneStructured
+    ? `<pre class="work-mode-json-reply"><code>${escapeHtml(text)}</code></pre>`
+    : (allowHTML
+      ? ((hasHTML || hasMarkdown) ? sanitizeAgentGOReplyHTML(text) : formatWorkModeMessageText(normalizeAgentGOReplyMarkup(text)))
+      : formatWorkModeUserMessageText(text));
   if (!Number.isFinite(index)) {
     return `<div class="work-mode-message-body">${body}</div>`;
   }
   const msg = workModeMessages[index] || {};
+  if (standaloneStructured && options.jsonExplorer === true) {
+    // The explorer has its own bounded scrolling area; generic message collapse
+    // would hide its navigation and trigger unnecessary height-driven rerenders.
+    return `<div class="work-mode-message-body has-json-explorer" data-work-message-body="${index}"><section class="work-mode-json-explorer" data-work-json-index="${index}" data-work-json-format="${structuredFormat}" aria-label="${structuredFormat.toUpperCase()} Explorer">${body}</section></div>`;
+  }
   const needsCollapse = workModeMessageNeedsCollapse(text, index);
   if (!needsCollapse) {
     return `<div class="work-mode-message-body" data-work-message-body="${index}">${body}</div>`;
@@ -24508,6 +24549,7 @@ function updateWorkModeBuilderLabel() {
   if (label) label.textContent = isWorkModeTerminalAccessActive()?(phase4ModelById(phase4ProjectSettings?.builderModelId)?.label||'Agentic Builder'):getActiveBuilderLabel();
 }
 function updateWorkModeProjectTitle() {
+  if (workModeCancelTarget && workModeCancelTarget.project !== activeProject) updateWorkModeCancelRequest(null);
   const title = document.getElementById('workModeTitle');
   if (title) title.textContent = activeProject || 'Workspace';
 }
@@ -24591,6 +24633,72 @@ function updateWorkModeObserverControls({ render = true } = {}) {
   if (render) renderWorkModeMessages();
   if (workModeOpen && !workModeSending) updateWorkModeSettingsStatus();
 }
+function updateWorkModeCancelRequest(info) {
+  const btn = document.getElementById('workModeCancelRequestBtn');
+  const active = info && info.available && typeof info.executionId === 'string' && info.executionId.trim()
+    && (info.method === 'connection' || info.method === 'provider');
+  workModeCancelTarget = active ? { executionId: String(info.executionId), method: String(info.method), project: String(activeProject || '') } : null;
+  if (btn) {
+    btn.hidden = !workModeCancelTarget || !workModeOpen;
+    btn.disabled = false;
+    if (workModeCancelTarget) btn.title = workModeCancelTarget.method === 'provider' ? 'Request cancellation is supported by the provider.' : 'Stop the active HTTP connection (best-effort).';
+  }
+}
+function workModeCancellationResultText(result) {
+  const data = result && typeof result === 'object' ? result : {};
+  const attempt = String(data.attemptedAction || (data.method === 'connection'
+    ? "Requested cancellation of AgentGO's active HTTP request context (connection abort attempted)."
+    : data.method === 'provider' ? 'Requested provider cancellation.' : 'Attempted request cancellation; mechanism unavailable.'));
+  const confirmed = data.providerConfirmed === true;
+  const providerResponse = typeof data.providerResponse === 'string' && data.providerResponse.trim()
+    ? data.providerResponse.trim() : '';
+  const providerStatus = String(data.providerStatus || (confirmed
+    ? 'Provider confirmed cancellation.'
+    : 'Not confirmed; a connection abort does not guarantee upstream generation stops.'));
+  const lines = [
+    data.cancellationRequested ? 'AgentGO: Cancellation requested.' : 'AgentGO: Cancellation was not confirmed.',
+    `Attempted: ${attempt}`,
+    `Provider status: ${providerStatus}`,
+    providerResponse ? `Provider response: ${providerResponse}` : 'Provider response: None available for this request.',
+    `Request ID: ${String(data.executionId || 'Unavailable')}`,
+    'Billing: Tokens already processed may still be charged. Provider-side billing is unknown.',
+    'Details are also recorded in AgentGO Diagnostics.'
+  ];
+  return lines.join('\n\n');
+}
+async function confirmWorkModeCancelRequest() {
+  const target = workModeCancelTarget;
+  if (!target || target.project !== activeProject) return;
+  const accepted = await openConfirmModal({
+    title: 'Cancel AI Request?',
+    message: 'Are you sure you want to cancel this request?\n\nAgentGO will attempt to stop the active API request. Cancellation is best-effort: some providers do not support explicit cancellation, and ending the connection may not stop their processing.\n\nYou may still be billed for tokens already processed.',
+    confirmLabel: 'Cancel Request', cancelLabel: 'Keep Waiting', destructive: true,
+    trigger: document.getElementById('workModeCancelRequestBtn')
+  });
+  if (!accepted) return;
+  const btn = document.getElementById('workModeCancelRequestBtn');
+  if (btn) btn.disabled = true;
+  try {
+    const result = await api('/api/work-mode/request/cancel', {
+      method: 'POST', body: JSON.stringify({ executionId: target.executionId })
+    });
+    updateWorkModeCancelRequest(null);
+    setWorkModeStatus('Cancellation requested for the active AI connection. Provider completion is not confirmed.');
+    await openConfirmModal({
+      title: 'Cancellation Result',
+      message: workModeCancellationResultText(result),
+      confirmLabel: 'Close', informational: true, destructive: false,
+      trigger: document.getElementById('workModeCancelRequestBtn')
+    });
+  } catch (err) {
+    // Server verifies the request ID, so an old confirmation can never cancel a newer request.
+    updateWorkModeCancelRequest(null);
+    showToast(err.message || 'The request could not be canceled.', 'warning', 4800);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+document.getElementById('workModeCancelRequestBtn')?.addEventListener('click', confirmWorkModeCancelRequest);
 function normalizeWorkModeSessionState(state) {
   if (!state || typeof state !== 'object') return null;
   return {
@@ -24684,6 +24792,7 @@ async function pollWorkModeObserverSession({ force = false } = {}) {
   try {
     const data = await api('/api/work-mode/session');
     const state = data && data.state ? data.state : null;
+    updateWorkModeCancelRequest(data && data.cancelRequest);
     const normalized = normalizeWorkModeSessionState(state);
     if (!normalized || !['running', 'paused_after_current_call'].includes(normalized.status)) return;
     const signature = workModeObserverStateSignature(normalized);
@@ -24711,6 +24820,7 @@ function startWorkModeObserverSessionPolling() {
   pollWorkModeObserverSession({ force: true });
 }
 function stopWorkModeObserverSessionPolling() {
+  updateWorkModeCancelRequest(null);
   if (workModeObserverPollTimer) clearInterval(workModeObserverPollTimer);
   workModeObserverPollTimer = null;
   workModeObserverPollBusy = false;
@@ -25721,7 +25831,11 @@ function renderWorkModeMessages({ preserveAnchor = false } = {}) {
   document.getElementById('workModeStage').dataset.workHistoryTab = tabId;
   document.getElementById('workModeStage').dataset.workHistoryScroller = getWorkModeHistoryScroller().id;
   history.rendered = true;
-  if (inactiveFeed) inactiveFeed.innerHTML = '';
+  window.AgentGOJSONExplorer?.unmountFeed(feed);
+  if (inactiveFeed) {
+    window.AgentGOJSONExplorer?.unmountFeed(inactiveFeed);
+    inactiveFeed.innerHTML = '';
+  }
   if (reviewActive) renderWorkModeReviewSidePanels();
   if (!workModeMessages.length) {
     const guidance = reviewActive ? `${workModeDefaultGuidance}\n\nObserver Review Mode is active. The center panel is the official user/final conversation; Worker drafts and Observer notes appear in the side panels.` : workModeDefaultGuidance;
@@ -25740,7 +25854,7 @@ function renderWorkModeMessages({ preserveAnchor = false } = {}) {
     const previewableHTML = role === 'ai' && workModeReplyContainsPreviewableHTML(msg.text || '');
     const text = previewableHTML
       ? renderWorkModeHTMLPreviewBody(msg.text || '', index, msg)
-      : renderWorkModeMessageBody(msg.text || '', index, { allowHTML: role !== 'user' });
+      : renderWorkModeMessageBody(msg.text || '', index, { allowHTML: role !== 'user', jsonExplorer: role === 'ai' });
     if (role === 'agentgo') {
       const detail = String(msg.detail || '').trim();
       const sections = Array.isArray(msg.detailSections) ? msg.detailSections.filter(section => section && String(section.text || '').trim()) : [];
@@ -25787,6 +25901,7 @@ function renderWorkModeMessages({ preserveAnchor = false } = {}) {
   }).join('');
   feed.querySelector('[data-work-load-older]')?.addEventListener('click', loadOlderWorkModeMessages);
   decorateWorkModeCodeBlocks(feed);
+  window.AgentGOJSONExplorer?.mountFeed(feed, workModeMessages);
   attachWorkModeMessageEvents();
   observeWorkModeHistoryLayout();
   requestAnimationFrame(() => {
@@ -25796,7 +25911,9 @@ function renderWorkModeMessages({ preserveAnchor = false } = {}) {
   });
 }
 function appendWorkModeMessage(role, text, options = {}) {
-  const source = role === 'ai' ? stripWorkModePhantomSVGArtifactLines(text, workModeRecentUserHasVisualInput()) : String(text || '');
+  const source = role === 'ai' && !workModeReplyIsStandaloneJSON(text)
+    ? stripWorkModePhantomSVGArtifactLines(text, workModeRecentUserHasVisualInput())
+    : String(text || '');
   const clean = String(source || '').trim();
   if (!clean) return;
   const msg = { role, text: clean };
@@ -25879,7 +25996,11 @@ async function copyWorkModeMessage(index) {
     if (sections.length) text += '\n\nRaw details\n' + sections.map(section => `${String(section.label || 'Details').trim() || 'Details'}:\n${String(section.text || '').trim()}`).join('\n\n');
     else if (detail) text += '\n\nRaw details\n' + detail;
   }
-  text = normalizeWorkModeCopiedText(text);
+  // Copy an AI's standalone JSON byte-for-byte after envelope decoding.
+  // The normal copy cleanup would otherwise remove blank lines or spacing.
+  if (!(msg.role === 'ai' && workModeReplyIsStandaloneJSON(msg.text || ''))) {
+    text = normalizeWorkModeCopiedText(text);
+  }
   if (!text) return;
   try {
     if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
@@ -27569,6 +27690,7 @@ function renderWorkModeActiveFile() {
   }
   const fileStage = document.getElementById('workModeStage');
   if (fileStage && !isWorkModeObserverReviewActive()) { fileStage.classList.add('has-open-file'); fileStage.scrollTop = 0; }
+  window.AgentGOJSONExplorer?.unmountFeed(feed);
   feed.innerHTML = `<div class="work-mode-file-card"><div class="work-mode-file-card-head"><div class="work-mode-file-card-title" title="${fullTitle}">${title}</div><div class="work-mode-card-actions">${actions}</div></div>${body}</div>`;
   // HTML parsing consumes an initial newline in textarea markup. Set the original
   // value explicitly so editing and Copy retain every byte of leading whitespace.
@@ -28406,6 +28528,13 @@ async function pollPersistentAgenticSession(options={}) {
     const state=result?.session;
     if(!state?.project) {persistentAgenticSession=null;updatePersistentAgenticBanner();return;}
     persistentAgenticSession=state;
+    if (workModeOpen && activeProject === state.project) {
+      if (state.status === 'running') {
+        api('/api/work-mode/session').then(data => updateWorkModeCancelRequest(data?.cancelRequest)).catch(() => updateWorkModeCancelRequest(null));
+      } else {
+        updateWorkModeCancelRequest(null);
+      }
+    }
     if(options.autoOpen && persistentAgenticNeedsAttention(state) && ['running','resource_paused','budget_paused','needs_input','awaiting_approval','paused','interrupted'].includes(state.status)) {
       if(activeProject!==state.project) {
         if(options.reattachOnly) return; // never reset/switch a project while attaching a browser
@@ -28518,6 +28647,7 @@ async function openWorkModeOverlay() {
   queueMicrotask(() => checkWorkModeAgenticRecovery());
 }
 function hideWorkModeOverlay() {
+  updateWorkModeCancelRequest(null);
   const overlay = document.getElementById('workModeOverlay');
   if (!overlay) return;
   saveActiveWorkModeTabState();
@@ -28545,6 +28675,7 @@ function hideWorkModeOverlay() {
   scheduleWorkModeLockSave();
 }
 function resetWorkModeState() {
+  updateWorkModeCancelRequest(null);
   resetWorkModeLockClient();
   if (document.getElementById('workModeURLReviewModal')?.classList.contains('open')) cancelWorkModeURLReview();
   closeWorkModeWebshotPreview();
@@ -31336,6 +31467,16 @@ const workModeStage = document.getElementById('workModeStage');
 if (workModeStage) workModeStage.addEventListener('scroll', handleWorkModeHistoryScroll, { passive: true });
 document.getElementById('workModeFinalFeed')?.addEventListener('scroll', handleWorkModeHistoryScroll, { passive: true });
 initializeWorkModeHistoryLayout();
+// Module scripts may finish loading after the first conversation render.
+window.addEventListener('agentgo-json-explorer-ready', () => {
+  // The module may become ready after the first history render. Re-render once
+  // so XML/YAML messages can be recognized without a manual browser refresh.
+  if (Array.isArray(workModeMessages) && workModeMessages.length) renderWorkModeMessages({ preserveAnchor: true });
+  else ['workModeChatFeed', 'workModeFinalFeed'].forEach(id => {
+    const feed = document.getElementById(id);
+    if (feed) window.AgentGOJSONExplorer?.mountFeed(feed, workModeMessages);
+  });
+});
 const workModeFolderContextMenu = document.getElementById('workModeFolderContextMenu');
 function handleWorkModeContextMenuAction(kind) {
   const root = workModeProjectworkRootPath();

@@ -341,7 +341,7 @@ SUPERVISED DESKTOP INPUT: first observe with layout_id="auto", then use exact cu
 			instructions += "\nDesktop input is disabled; read-only observation only."
 		}
 	}
-	return strings.TrimSpace(instructions)
+	return joinNonEmptyWithDoubleNewlines(strings.TrimSpace(instructions), workModeUserRequestedJSONInstruction)
 }
 
 func commandLooksEmpty(command workModeAgenticCommand) bool {
