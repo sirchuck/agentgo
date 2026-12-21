@@ -4,7 +4,7 @@ import {
 import {
   detectStructuredFormat, parseXMLDocument, parseYAMLDocument,
   structuredPath, structuredNodeLabel, structuredNodeSource, structuredSearch, isStructureNode,
-} from './work-mode-structured-core.mjs?v=531';
+} from './work-mode-structured-core.mjs?v=534';
 
 const ROW_HEIGHT = 28;
 const MENU_PAGE_SIZE = 50;
@@ -249,7 +249,7 @@ class JSONExplorer {
     this.copyJSONButton = button(this.format === 'json' ? 'Copy JSON' : 'Copy Original', 'copy-json');
     this.copyPathButton = button('Copy Path', 'copy-path');
     this.copyValueButton = button('Copy Value', 'copy-value');
-    this.copyJSONButton.title = 'Copy the complete, unchanged original response';
+    this.copyJSONButton.title = this.entry.standalone ? 'Copy the complete, unchanged imported data' : 'Copy the complete, unchanged original response';
     this.copyPathButton.title = this.format === 'xml' ? 'Copy the selected XPath expression' : 'Copy the selected path as a JavaScript expression';
     this.copyValueButton.title = this.format === 'json' ? 'Copy the selected value as JSON, including quotes around strings' : 'Copy the selected node or scalar';
     find('.wm-json-actions').append(this.copyJSONButton, this.copyPathButton, this.copyValueButton);
@@ -271,6 +271,7 @@ class JSONExplorer {
     this.rowLayer = find('.wm-json-tree-rows');
     this.raw = find('[data-json-raw]');
     this.raw.textContent = this.entry.raw;
+    if (this.entry.standalone) this.raw.setAttribute('aria-label', 'Original raw data');
     this.inspector = find('.wm-json-inspector');
     this.inspector.open = this.state.inspectorOpen;
     this.note = find('.wm-json-note');
@@ -824,7 +825,7 @@ class JSONExplorer {
   }
 
   announce(message, error = false) {
-    this.feedback.textContent = message || `Copy ${this.format === 'json' ? 'JSON' : 'Original'} keeps the original response. Copy Path uses the selected path.`;
+    this.feedback.textContent = message || `Copy ${this.format === 'json' ? 'JSON' : 'Original'} keeps the original ${this.entry.standalone ? 'data' : 'response'}. Copy Path uses the selected path.`;
     this.feedback.classList.toggle('is-error', error);
   }
 
@@ -864,5 +865,19 @@ export function mountFeed(feed, messages) {
   });
 }
 
-window.AgentGOJSONExplorer = { mountFeed, unmountFeed, detectFormat: detectStructuredFormat };
+// Standalone import reuses the identical explorer, copy and breadcrumb code.
+// Parsed document is passed in to avoid a second parse, and no chat message is added.
+export function mountStandalone(host, raw, format, document) {
+  unmountStandalone(host);
+  const entry = {raw, format, document: document || null, pending: null, state: initialState(), standalone: true};
+  const explorer = new JSONExplorer(host, entry);
+  mounted.set(host, explorer);
+  return explorer;
+}
+export function unmountStandalone(host) {
+  const existing = mounted.get(host);
+  if (existing) { existing.dispose(); mounted.delete(host); }
+  if (host) host.replaceChildren();
+}
+window.AgentGOJSONExplorer = { mountFeed, unmountFeed, mountStandalone, unmountStandalone, detectFormat: detectStructuredFormat };
 window.dispatchEvent(new CustomEvent('agentgo-json-explorer-ready'));

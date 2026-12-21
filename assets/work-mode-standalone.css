@@ -1,0 +1,33 @@
+/* AM-018 · Standalone structured-data explorer. Does not modify Work Mode chat. */
+.work-mode-structured-launch {font:bold 17px/1 ui-monospace,Consolas,monospace;letter-spacing:-.05em;color:#c7ecff;}
+.wm-standalone-backdrop {position:fixed;inset:0;z-index:5200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,7,15,.75);backdrop-filter:blur(5px);}
+.wm-standalone-backdrop[hidden],.wm-standalone-dialog [hidden] {display:none!important;}
+.wm-standalone-dialog {box-sizing:border-box;display:flex;flex-direction:column;min-width:0;width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:hidden;border-radius:18px;border:1px solid #496684;background:#101c2b;color:#eaf2fb;box-shadow:0 24px 70px rgba(0,0,0,.55);font:14px/1.45 Inter,'Segoe UI',Arial,sans-serif;}
+.wm-standalone-dialog * {box-sizing:border-box;}
+.wm-standalone-head {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid #31495e;background:#172638;}
+.wm-standalone-head h2 {margin:0;color:#eaf3ff;font-size:1.16rem;line-height:1.3;}
+.wm-standalone-head p {margin:4px 0 0;color:#a8c2da;font-size:.8rem;}
+.wm-standalone-close {appearance:none;border:1px solid #557696;border-radius:9px;background:#28445f;color:#f3f8ff;width:35px;height:35px;display:grid;place-items:center;font-size:23px;line-height:1;cursor:pointer;}
+.wm-standalone-close:hover,.wm-standalone-dialog button:hover {filter:brightness(1.18);}
+.wm-standalone-import,.wm-standalone-result {min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px;scrollbar-width:none;}
+.wm-standalone-import::-webkit-scrollbar,.wm-standalone-result::-webkit-scrollbar {display:none;}
+.wm-standalone-drop {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:140px;padding:18px;border:2px dashed #50708e;border-radius:14px;background:#152b3f;text-align:center;cursor:pointer;}
+.wm-standalone-drop.is-over,.wm-standalone-drop:focus-visible {border-color:#8ac5f6;background:#1a3c59;outline:none;}
+.wm-standalone-drop-icon {font-size:30px;color:#a7d3fa;line-height:1;}
+.wm-standalone-note {color:#a3b9cb;font-size:.75rem;}
+.wm-standalone-pick,.wm-standalone-explore,.wm-standalone-another {appearance:none;border:1px solid #5c8db4;background:#254c6b;color:#f2f8ff;border-radius:9px;padding:8px 12px;font:700 .81rem Inter,'Segoe UI',Arial,sans-serif;cursor:pointer;}
+.wm-standalone-paste-label {display:block;margin:16px 0 7px;font-weight:750;}
+.wm-standalone-paste {display:block;width:100%;height:min(28vh,220px);min-height:130px;padding:12px;border-radius:11px;border:1px solid #496782;background:#0b1622;color:#edf6ff;resize:vertical;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre;tab-size:2;}
+.wm-standalone-import-actions {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap;}
+.wm-standalone-import-actions label {display:flex;align-items:center;gap:8px;color:#b8cbe0;font-size:.8rem;}
+.wm-standalone-import-actions select {max-width:100%;min-height:34px;border:1px solid #52738f;border-radius:8px;background:#0d1a28;color:#e7f2ff;padding:6px;}
+.wm-standalone-explore {background:#245f8d;}
+.wm-standalone-status {min-height:1.1em;margin:10px 0 0;color:#a8c7dc;font-size:.8rem;overflow-wrap:anywhere;}
+.wm-standalone-status.is-error {color:#ffb7a9;}
+.wm-standalone-result {padding:10px 16px 16px;}
+.wm-standalone-result-head {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:2px 0 7px;color:#bed5e9;font-size:.81rem;}
+.wm-standalone-source {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.wm-standalone-viewer {margin:0;max-width:100%;}
+.wm-standalone-viewer .wm-json-tree {max-height:min(38vh,360px);}
+.wm-standalone-dialog :is(button,input,textarea,select,[tabindex]):focus-visible {outline:2px solid #82c4f8;outline-offset:2px;}
+@media(max-width:600px) {.wm-standalone-backdrop{padding:6px}.wm-standalone-dialog{width:100%;max-height:calc(100dvh - 12px)}.wm-standalone-head{padding:12px}.wm-standalone-result,.wm-standalone-import{padding:10px}.wm-standalone-result-head{flex-wrap:wrap}}

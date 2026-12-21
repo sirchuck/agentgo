@@ -246,7 +246,7 @@ function parseScalar(raw) {
   return {type: 'string', value: text};
 }
 
-export function parseYAMLDocument(raw) {
+export function parseYAMLDocument(raw, { requireConfidence = true } = {}) {
   if (typeof raw !== 'string' || raw.length > INPUT_LIMIT) throw new SyntaxError('YAML input is too large.');
   const rows = [];
   const re = /[^\n]*(?:\n|$)/g;
@@ -443,7 +443,7 @@ export function parseYAMLDocument(raw) {
     return index < 1 || /^(?:[A-Za-z_$][A-Za-z0-9_.-]*|\"[^\"]+\"|'[^']+')$/.test(value.slice(0,index).trim());
   });
   const confident = explicit || (nested && simpleKeys && items.length>=3 && mapKeys>=3);
-  if(!confident) throw new SyntaxError('YAML structure is too ambiguous for automatic detection.');
+  if(requireConfidence && !confident) throw new SyntaxError('YAML structure is too ambiguous for automatic detection.');
   return {format:'yaml',raw,nodes,rootId:0,duplicateKeyCount:0,aliasCount};
 }
 
