@@ -60,20 +60,21 @@ func (a *App) phase4TrackSpend(id, project, taskID string) {
 		s.PricedInputTokens = usage.InputTokens
 		s.PricedOutputTokens = usage.OutputTokens
 		s.PricedBuilderCalls = usage.BuilderCalls
-		s.CostEstimated = true
-		if inputDelta+outputDelta > 0 {
+		// Missing cloud rates never imply free usage or an estimated $0 bill.
+		// Preserve the start-of-task pricing capability (or local zero-cost model).
+		if s.CostEstimated && inputDelta+outputDelta > 0 {
 			phase4ActivityAppend(s, "Cost", fmt.Sprintf("Builder tokens +%d input, +%d output; estimated total $%.4f of $%.2f authorized.", inputDelta, outputDelta, s.EstimatedSpendUSD, s.AllowedSpendUSD))
 		}
 	})
 }
 func (a *App) phase4CheckpointIfNeeded(id string, req workModeRequest) bool {
 	current := a.persistentAgenticSnapshot()
-	if current.SessionID != id || current.EstimatedSpendUSD < current.AllowedSpendUSD {
+	if current.SessionID != id || !current.CostEstimated || current.EstimatedSpendUSD < current.AllowedSpendUSD {
 		return false
 	}
 	blocked := false
 	a.updatePersistentAgentic(id, func(s *persistentAgenticState) {
-		if s.EstimatedSpendUSD < s.AllowedSpendUSD {
+		if !s.CostEstimated || s.EstimatedSpendUSD < s.AllowedSpendUSD {
 			return
 		}
 		s.Status = "budget_paused"

@@ -22,7 +22,10 @@ import (
 type internalAgenticCallKey struct{}
 
 type persistentAgenticState struct {
-	ThreeDMode bool `json:"threeDMode,omitempty"`
+	ComputerManagement bool   `json:"computerManagement,omitempty"`
+	CMMLease           string `json:"-"`
+	CMMGeneration      string `json:"-"`
+	ThreeDMode         bool   `json:"threeDMode,omitempty"`
 	// User-originated text only; never populated from Builder continuations.
 	DesktopOriginalObjective string                     `json:"desktopOriginalObjective,omitempty"`
 	DesktopUserInstruction   string                     `json:"desktopUserInstruction,omitempty"`
@@ -203,6 +206,14 @@ func (a *App) restorePersistentAgenticState() error {
 	if s.Project != ref.Project || s.SessionID == "" {
 		return errors.New("invalid persistent agentic session record")
 	}
+	// Host consent and pending actions never survive a server restart.
+	// Completed direct changes are in the project activity log; no replay.
+	if s.ComputerManagement && persistentAgenticActive(s.Status) {
+		s.Status = "stopped"
+		s.Message = "AgentGO restarted. This Computer Management task ended; inspect Recent Activity, enable the mode and start a new task. No host action was replayed."
+		s.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
+		s.Revision++
+	}
 	interruptedOnRestore := s.Status == "running" || s.Status == "pausing" || s.Status == "stopping"
 	if interruptedOnRestore {
 		s.Status = "interrupted"
@@ -262,6 +273,36 @@ func (a *App) handlePersistentAgenticStart(w http.ResponseWriter, r *http.Reques
 		http.Error(w, err.Error(), 400)
 		return
 	}
+	// CMM host tasks have a separate contract and driver. Never route a host
+	// instruction through the staged project or general command executor.
+	cmm := a.computerManagementEnabled(project)
+	cmmLease, cmmGeneration := "", ""
+	if cmm {
+		if len(req.Prompt) > phase8MaxObjectiveBytes {
+			http.Error(w, "Keep the Computer Management instruction below 24,000 bytes; use an approved host file for larger source content", 400)
+			return
+		}
+		if a.browserSessionOps > 1 {
+			http.Error(w, "Wait for the current browser operation before starting Computer Management", 409)
+			return
+		}
+		if _, _, ok := a.computerManagementRequestContext(w, r); !ok {
+			return
+		}
+		if !cmmDirectFilesSupported() {
+			http.Error(w, "Computer Management host actions are supported on Windows and Linux in this revision", 409)
+			return
+		}
+		cmmLease, cmmGeneration, err = a.cmmBuilderConsentLocked(project)
+		if err != nil {
+			http.Error(w, err.Error(), 409)
+			return
+		}
+		if req.ThreeDMode || len(req.SelectedFiles) > 0 || len(req.TemporaryAttachments) > 0 || len(req.URLCaptures) > 0 {
+			http.Error(w, "Computer Management file tasks use approved host folders. Clear the project-file selections and attachments, and turn off 3D mode before starting this task.", 400)
+			return
+		}
+	}
 	phase3, settingsErr := a.loadPhase3Settings(project)
 	if settingsErr != nil {
 		http.Error(w, "Unable to load project runtime settings", 500)
@@ -302,12 +343,30 @@ func (a *App) handlePersistentAgenticStart(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	rates := phase4.ModelRates[phase4.BuilderModelID]
-	state := persistentAgenticState{ThreeDMode: ag3Requested(req, req.SelectedFiles), Project: project, SessionID: id, Mode: norm.Mode, ModelID: req.ModelID, ObserverModelID: phase4.ObserverModelID, Status: "running", Message: "Builder started on the AgentGO host.", MaxRuns: norm.MaxRuns, StartedAt: now, UpdatedAt: now, Revision: 1, BudgetIncrementUSD: phase4.BudgetUSD, AllowedSpendUSD: phase4.BudgetUSD, InputRateUSDPerMillion: rates.InputUSDPerMillion, OutputRateUSDPerMillion: rates.OutputUSDPerMillion, CostEstimated: true}
+	selectedBuilder, _ := a.findModel(phase4.BuilderModelID)
+	localBuilder := phase4IsOllama(selectedBuilder)
+	if localBuilder {
+		rates = phase4ModelRates{} // Local execution has no cloud API token charge.
+	}
+	priced := localBuilder || (rates.InputUSDPerMillion > 0 && rates.OutputUSDPerMillion > 0)
+	message := "Builder started on the AgentGO host."
+	if !priced {
+		message += " Cloud cost unavailable; estimated spending checkpoints are inactive until prices are configured for a future task."
+	}
+	state := persistentAgenticState{ComputerManagement: cmm, CMMLease: cmmLease, CMMGeneration: cmmGeneration, ThreeDMode: ag3Requested(req, req.SelectedFiles), Project: project, SessionID: id, Mode: norm.Mode, ModelID: req.ModelID, ObserverModelID: phase4.ObserverModelID, Status: "running", Message: message, MaxRuns: norm.MaxRuns, StartedAt: now, UpdatedAt: now, Revision: 1, BudgetIncrementUSD: phase4.BudgetUSD, AllowedSpendUSD: phase4.BudgetUSD, InputRateUSDPerMillion: rates.InputUSDPerMillion, OutputRateUSDPerMillion: rates.OutputUSDPerMillion, CostEstimated: priced}
+	if cmm {
+		state.Message = "Builder started a Computer Management task on this host."
+		state.ThreeDMode = false
+	}
 	// Store the original user instruction separately from model-generated prompts.
 	if len(req.Prompt) <= phase8MaxObjectiveBytes {
 		state.DesktopOriginalObjective = req.Prompt
 	}
-	phase4ActivityAppend(&state, "AgentGO", "Agentic task started; per-session estimated spending allowance configured.")
+	if priced {
+		phase4ActivityAppend(&state, "AgentGO", "Agentic task started; estimated spending checkpoint configured.")
+	} else {
+		phase4ActivityAppend(&state, "AgentGO", "Agentic task started without cloud token pricing; cost unavailable and spending checkpoint inactive.")
+	}
 	previous := a.persistentAgenticState
 	a.persistentAgenticState = state
 	if err = a.persistAgenticStateLocked(); err != nil {
@@ -322,6 +381,7 @@ func (a *App) handlePersistentAgenticStart(w http.ResponseWriter, r *http.Reques
 	runSerial := a.persistentAgenticRunSerial
 	a.persistentAgenticMu.Unlock()
 	req.Agentic.ScreenshotEnabled = phase2.DesktopVision // Host-side capture never depends on browser screen sharing.
+	a.cmmRegisterDriverCancel(id, project, runSerial, cancel)
 	go a.drivePersistentAgentic(ctx, id, project, req, runSerial)
 	writeJSON(w, 202, map[string]any{"session": phase8PublicPersistentState(state), "active": true})
 }
@@ -348,6 +408,10 @@ func (a *App) callPersistentBuilder(ctx context.Context, req workModeRequest) (w
 	return resp, nil
 }
 func (a *App) drivePersistentAgentic(ctx context.Context, id, project string, req workModeRequest, runSerial uint64) {
+	if state := a.persistentAgenticSnapshot(); state.SessionID == id && state.ComputerManagement {
+		a.driveComputerManagementFiles(ctx, id, project, req, runSerial)
+		return
+	}
 	defer func() {
 		if failure := recover(); failure != nil {
 			a.logf("system", "error", "Persistent Agentic task panic recovered: %v", failure)
@@ -846,10 +910,15 @@ func (a *App) finishCancelledPersistentAgentic(id string) {
 		} else {
 			s.Status = "paused"
 			s.Message = "Agentic task paused. Review staged changes before continuing."
+			if s.ComputerManagement {
+				s.Message = "Computer Management task paused. Review Recent Activity before continuing."
+			}
 		}
 	})
 }
 func (a *App) handlePersistentAgenticAction(w http.ResponseWriter, r *http.Request) {
+	a.sessionResetMu.Lock()
+	defer a.sessionResetMu.Unlock()
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", 405)
 		return
@@ -865,11 +934,19 @@ func (a *App) handlePersistentAgenticAction(w http.ResponseWriter, r *http.Reque
 		http.Error(w, "invalid action", 400)
 		return
 	}
+	if !a.cmmValidateResumeLocked(w, r, req.Action, a.persistentAgenticSnapshot()) {
+		return
+	}
 	a.persistentAgenticMu.Lock()
 	s := a.persistentAgenticState
 	if s.Project == "" {
 		a.persistentAgenticMu.Unlock()
 		http.Error(w, "no Agentic task", 404)
+		return
+	}
+	if (req.Action == "continue" || req.Action == "extend_budget" || req.Action == "approve_system") && s.Project != a.activeProject() {
+		a.persistentAgenticMu.Unlock()
+		http.Error(w, "The active project changed. Open the task's project before resuming it.", http.StatusConflict)
 		return
 	}
 	switch req.Action {
@@ -902,6 +979,7 @@ func (a *App) handlePersistentAgenticAction(w http.ResponseWriter, r *http.Reque
 		a.persistentAgenticRunSerial++
 		runSerial := a.persistentAgenticRunSerial
 		a.persistentAgenticMu.Unlock()
+		a.cmmRegisterDriverCancel(s.SessionID, s.Project, runSerial, cancel)
 		go a.drivePersistentAgentic(ctx, s.SessionID, s.Project, workModeRequest{ThreeDMode: s.ThreeDMode, ModelID: s.ModelID, Prompt: resume.Prompt, Agentic: workModeAgenticRequest{Enabled: true, Mode: s.Mode, MaxRuns: s.MaxRuns, TaskID: resume.TaskID, Continuation: resume.Continuation, ScreenshotEnabled: resume.ScreenshotEnabled}}, runSerial)
 	case "approve_system", "deny_system":
 		if s.Status != "awaiting_approval" || s.SystemApproval == nil || s.TaskID == "" || s.Project == "" || (s.Mode != workModeAgenticModeFull && s.Mode != workModeAgenticModeSemi) {
@@ -986,9 +1064,9 @@ func (a *App) handlePersistentAgenticAction(w http.ResponseWriter, r *http.Reque
 			http.Error(w, "Enter an instruction after reviewing staged progress; nothing is replayed automatically", 400)
 			return
 		}
-		if len(instruction) > phase8MaxObjectiveBytes && s.DesktopNeedsReview {
+		if len(instruction) > phase8MaxObjectiveBytes && (s.DesktopNeedsReview || s.ComputerManagement) {
 			a.persistentAgenticMu.Unlock()
-			http.Error(w, "Desktop continuation instruction exceeds the supervision size limit", 400)
+			http.Error(w, "Continuation instruction exceeds the 24,000-byte supervision limit", 400)
 			return
 		}
 		if len(instruction) <= phase8MaxObjectiveBytes {
@@ -1014,6 +1092,7 @@ func (a *App) handlePersistentAgenticAction(w http.ResponseWriter, r *http.Reque
 		a.persistentAgenticRunSerial++
 		runSerial := a.persistentAgenticRunSerial
 		a.persistentAgenticMu.Unlock()
+		a.cmmRegisterDriverCancel(s.SessionID, s.Project, runSerial, cancel)
 		go a.drivePersistentAgentic(ctx, s.SessionID, s.Project, workModeRequest{ThreeDMode: s.ThreeDMode, ModelID: s.ModelID, Prompt: instruction, Agentic: workModeAgenticRequest{Enabled: true, Mode: s.Mode, MaxRuns: s.MaxRuns, TaskID: s.TaskID, Continuation: false}}, runSerial)
 	default:
 		a.persistentAgenticMu.Unlock()

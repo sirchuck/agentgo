@@ -202,7 +202,7 @@ func updateArchivePath(name string) (string, error) {
 }
 func updateArchiveInstallable(rel string) bool {
 	lower := strings.ToLower(rel)
-	if lower == "version.json" || lower == "model_names.json" || lower == "go.mod" || lower == "go.sum" {
+	if lower == "version.json" || lower == "model_names.json" || lower == "config.example.json" || lower == "models.example.json" || lower == "go.mod" || lower == "go.sum" {
 		return true
 	}
 	if !strings.Contains(rel, "/") {

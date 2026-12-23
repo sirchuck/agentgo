@@ -156,12 +156,9 @@ func (a *App) phase4ValidateSelected(s phase4ProjectSettings) error {
 	if !phase4IsOllama(observer) {
 		return errors.New("Agentic delegation currently requires a local Ollama Observer; cloud Observer support is deferred")
 	}
-	if !phase4IsOllama(builder) {
-		rates, ok := s.ModelRates[s.BuilderModelID]
-		if !ok || rates.InputUSDPerMillion <= 0 || rates.OutputUSDPerMillion <= 0 {
-			return errors.New("Set positive input and output prices for this cloud Builder before starting; unknown prices must not default to zero")
-		}
-	}
+	// Cloud pricing is optional. Missing rates disable estimated spending
+	// checkpoints, not Agentic execution. Never treat missing rates as $0.
+	_ = builder
 	return nil
 }
 func (a *App) phase4ModelChoices() []map[string]any {

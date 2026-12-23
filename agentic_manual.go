@@ -159,6 +159,17 @@ func agenticManualPrompt(task agenticWorkspaceTask, decision string, command wor
 }
 
 func (a *App) beginAgenticManualExecution(projectName, taskID string) (context.Context, context.CancelFunc, workModeAgenticCommand, error) {
+	// All legacy Manual/Semi/Full dispatch paths share this admission point.
+	// Register the running command before releasing the mode-switch lock; never
+	// hold that lock while waiting for a command, so Stop remains responsive.
+	a.sessionResetMu.Lock()
+	defer a.sessionResetMu.Unlock()
+	if a.activeProject() != projectName {
+		return nil, nil, workModeAgenticCommand{}, errors.New("the active project changed before the command could start")
+	}
+	if a.computerManagementEnabled(projectName) {
+		return nil, nil, workModeAgenticCommand{}, errors.New("turn off Computer Management Mode before running a project command; host actions are not available yet")
+	}
 	agenticManualDecisionMu.Lock()
 	defer agenticManualDecisionMu.Unlock()
 	if err := a.ensureAgenticManualCommandIdle(projectName, taskID); err != nil {

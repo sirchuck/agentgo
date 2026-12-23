@@ -20,6 +20,13 @@ Troubleshooting your installed copy? Zip your full AgentGO project and attach it
 - How do I add or reset a password in my config file?
 <!-- agentgo-help-end -->
 
+## Configuration and upgrades (r535+)
+
+AgentGO ships **`config.example.json`** and **`models.example.json`** as public, credential-free templates. On **first startup only**, if an active configuration is missing, AgentGO creates `config.json` or `models.json` from its corresponding template. The default example binds to `127.0.0.1` on HTTP port `5226` and does not enable HTTPS; set the ports, certificate paths and optional password in your own active `config.json` if needed.
+
+**When upgrading:** copy the updated application files and `.example.json` templates, **never replace your existing `config.json` or `models.json`**. New example settings are for reference; AgentGO applies supported runtime defaults to missing fields without resetting saved values. An invalid active configuration causes a startup error and is **not** automatically repaired or overwritten. Keep personal backups before making manual configuration changes.
+
+
 AgentGO is a local multi-model AI workspace for **competitive prompting, human review, and selective merge**.
 
 Instead of sending one prompt to one model and accepting whatever comes back, AgentGO lets you:

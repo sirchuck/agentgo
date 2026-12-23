@@ -403,6 +403,7 @@ func (a *App) phase7RunDesktopSequence(ctx context.Context, project, taskID, ses
 	}
 	taskCtx, cancel := context.WithCancel(ctx)
 	a.phase7DesktopRunning = true
+	a.phase7DesktopControlActive = !readOnly
 	a.phase7DesktopInputAllowed = false
 	a.phase7DesktopState = phase7DesktopState{Project: project, TaskID: taskID, Status: "starting", Objective: sequence.Objective, Total: len(sequence.Instructions), LayoutID: g.LayoutID, Layout: g}
 	a.phase7DesktopCancel = cancel
@@ -411,6 +412,7 @@ func (a *App) phase7RunDesktopSequence(ctx context.Context, project, taskID, ses
 		cancel()
 		a.phase7DesktopMu.Lock()
 		a.phase7DesktopRunning = false
+		a.phase7DesktopControlActive = false
 		a.phase7DesktopInputAllowed = false
 		a.phase7DesktopCancel = nil
 		a.phase7DesktopMu.Unlock()
@@ -646,12 +648,15 @@ func (a *App) handlePhase7DesktopStatus(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, err.Error(), 400)
 		return
 	}
+	a.phase7DesktopMu.Lock()
+	controlActive := a.phase7DesktopRunning && a.phase7DesktopControlActive && a.phase7DesktopState.Project == project
+	a.phase7DesktopMu.Unlock()
 	layout, err := phase7DesktopGeometry()
 	if err != nil {
-		writeJSON(w, 200, map[string]any{"state": a.phase7StateSnapshot(project), "available": false, "reason": err.Error()})
+		writeJSON(w, 200, map[string]any{"state": a.phase7StateSnapshot(project), "available": false, "controlActive": controlActive, "reason": err.Error()})
 		return
 	}
-	response := map[string]any{"state": a.phase7StateSnapshot(project), "available": true, "layout": layout}
+	response := map[string]any{"state": a.phase7StateSnapshot(project), "available": true, "controlActive": controlActive, "layout": layout}
 	if settings, e := a.loadAgenticPhase2Settings(project); e == nil && settings.DesktopVision {
 		if ev, e := phase9CollectEvidence(r.Context(), layout, phase7DesktopInstruction{Instruction: "screenshot"}, false, false); e == nil {
 			response["foreground"] = ev.Foreground

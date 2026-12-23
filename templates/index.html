@@ -7209,6 +7209,192 @@ body.deaddrop-popover-open {
 .yeti-session-lock .yeti-restart-session-btn{display:block;width:100%;border:1px solid #d84c4c;background:#f35e5e;color:white;border-radius:10px;padding:8px 10px;font:inherit;font-size:.87rem;font-weight:850;cursor:pointer;box-shadow:0 3px 10px #f35e5e26}.yeti-restart-session-btn:disabled{opacity:.55;cursor:default}.yeti-restart-session-note{display:block;text-align:center;font-size:.69rem;line-height:1.35;margin-top:5px;color:#4e647c}
 .yeti-menu-voice{overflow:visible}.yeti-menu-speech-help{display:flex;align-items:center;gap:3px;position:relative;min-width:0}.yeti-menu-speech-help-btn{font:inherit;font-weight:850;background:transparent;color:#49637f;border:1px solid #a9b8ca;border-radius:50%;width:15px;height:15px;line-height:13px;padding:0;cursor:pointer;flex-shrink:0}.yeti-menu-speech-tooltip{display:none;position:absolute;left:0;bottom:calc(100% + 6px);width:min(250px,calc(100vw - 70px));z-index:3;box-sizing:border-box;border:1px solid #bfc9db;box-shadow:0 8px 24px rgba(0,0,0,.2);background:#fff;color:#17355f;border-radius:9px;padding:9px;font-size:.75rem;line-height:1.4;pointer-events:none}.yeti-menu-speech-help:focus-within .yeti-menu-speech-tooltip,.yeti-menu-speech-help.is-help-open .yeti-menu-speech-tooltip{display:block}@media(hover:hover){.yeti-menu-speech-help:hover .yeti-menu-speech-tooltip{display:block}}
 @media(max-width:650px){.work-mode-whiteboard-backdrop{padding:8px}.work-mode-whiteboard-panel{width:100%;height:calc(100dvh - 16px)}.work-mode-whiteboard-body{padding:0 8px}.work-mode-whiteboard-controls{padding:8px;gap:5px}.work-mode-whiteboard-btn{padding:7px 9px}.work-mode-whiteboard-note{padding:0 8px 6px}}
+
+
+/* AM-020 r536: spacious Agentic Terminal; no per-release PATCH notes are shipped. */
+.work-mode-main > .work-mode-terminal-panel {
+  box-sizing:border-box;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+  position:absolute;
+  top:10px;
+  bottom:184px;
+  left:10px;
+  right:10px;
+  width:auto;
+  height:auto;
+  max-height:none;
+  min-width:0;
+  min-height:0;
+  transform:none;
+  z-index:2160;
+  border:0;
+  border-radius:17px;
+  background:linear-gradient(180deg,#20232d,#0d1018);
+  box-shadow:0 18px 50px rgba(0,0,0,.36);
+  overflow:hidden;
+}
+.work-mode-main > .work-mode-terminal-panel[hidden] { display:none!important; }
+.work-mode-terminal-panel > .work-mode-terminal-head {
+  position:relative;
+  grid-column:1;
+  grid-row:1;
+  z-index:4;
+  box-sizing:border-box;
+  display:flex;
+  flex-wrap:wrap;
+  align-content:center;
+  gap:8px 10px;
+  min-height:56px;
+  padding:10px 118px 10px 16px;
+  border-bottom:1px solid rgba(255,255,255,.11);
+}
+.work-mode-terminal-head .work-mode-terminal-title { white-space:nowrap; }
+.work-mode-terminal-head .work-mode-terminal-owner { flex:1 1 140px; text-align:right; }
+.work-mode-terminal-head .work-mode-terminal-close {
+  flex:0 0 34px;
+  width:34px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.06);
+  line-height:1;
+}
+.work-mode-terminal-panel > .work-mode-terminal-body {
+  position:relative;
+  grid-column:1;
+  grid-row:2;
+  min-width:0;
+  min-height:0;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:12px;
+  padding:14px 18px 12px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.work-mode-terminal-body > .work-mode-terminal-screen {
+  box-sizing:border-box;
+  flex:1 0 180px;
+  min-height:180px;
+  max-height:none;
+  height:auto;
+}
+.work-mode-terminal-body > .work-mode-terminal-controls {
+  position:sticky;
+  z-index:2;
+  bottom:-12px;
+  flex:0 0 auto;
+  flex-wrap:wrap;
+  row-gap:9px;
+  padding:10px 0 12px;
+  margin:0;
+  background:linear-gradient(180deg,rgba(19,22,31,.92),#171a23);
+}
+.work-mode-terminal-body > .work-mode-terminal-note { margin:0; }
+.work-mode-terminal-panel > .work-mode-terminal-safety {
+  position:relative;
+  grid-column:1;
+  grid-row:2;
+  inset:auto;
+  min-height:0;
+  min-width:0;
+  height:auto;
+  box-sizing:border-box;
+  display:flex;
+  align-items:stretch;
+  justify-content:center;
+  padding:clamp(10px,1.4vw,22px);
+  overflow:hidden;
+  z-index:3;
+}
+.work-mode-terminal-panel > .work-mode-terminal-safety[hidden] { display:none!important; }
+.work-mode-terminal-safety > .work-mode-terminal-safety-card {
+  box-sizing:border-box;
+  display:grid;
+  grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);
+  width:min(1170px,100%);
+  max-height:100%;
+  min-height:0;
+  min-width:0;
+  gap:clamp(14px,2vw,25px);
+  overflow:hidden;
+  padding:clamp(12px,1.6vw,22px);
+  align-items:stretch;
+}
+.work-mode-terminal-safety-copy-column,
+.work-mode-terminal-safety-action-column {
+  min-width:0;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:12px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  padding:0 5px 4px 0;
+}
+.work-mode-terminal-safety-copy-column > *,
+.work-mode-terminal-safety-action-column > * { flex:0 0 auto; }
+.work-mode-terminal-safety .work-mode-terminal-safety-actions {
+  position:sticky;
+  bottom:0;
+  z-index:1;
+  padding-top:10px;
+  padding-bottom:2px;
+  background:linear-gradient(180deg,rgba(21,23,30,.86),#171920 55%);
+  flex-wrap:wrap;
+}
+.work-mode-terminal-panel .work-mode-terminal-machine { margin:0; }
+/* Keep close buttons in Agentic configuration dialogs clear of Emergency Stop. */
+.work-mode-overlay .work-mode-terminal-config-modal {
+  box-sizing:border-box;
+  padding-right:112px;
+}
+.work-mode-terminal-head .work-mode-terminal-close { margin-left:auto; }
+/* The composer remains usable as it grows upward over the Terminal. */
+.work-mode-main > .work-mode-prompt-wrap { z-index:2170; }
+.work-mode-main > .work-mode-prompt-wrap.has-status-popup { z-index:2195; }
+/* The request-specific Cancel control stays above the Terminal, away from Emergency Stop. */
+.work-mode-main:has(> .work-mode-terminal-panel:not([hidden])) #workModeCancelRequestBtn:not([hidden]) {
+  position:absolute;
+  top:22px;
+  right:133px;
+  z-index:2175;
+  margin:0;
+  box-shadow:0 5px 12px rgba(0,0,0,.30);
+  background:#54252c;
+}
+.work-mode-main:has(> .work-mode-terminal-panel:not([hidden])):has(#workModeCancelRequestBtn:not([hidden])) .work-mode-terminal-head {
+  padding-right:276px;
+}
+@media(max-width:1020px) {
+  .work-mode-main > .work-mode-terminal-panel { top:8px;bottom:184px;left:8px;right:8px; }
+  .work-mode-terminal-safety > .work-mode-terminal-safety-card { grid-template-columns:minmax(0,1fr); width:min(720px,100%); overflow-y:auto; overflow-x:hidden; }
+  .work-mode-terminal-safety-copy-column,.work-mode-terminal-safety-action-column { overflow:visible; min-height:auto; padding-right:0; }
+  .work-mode-terminal-safety .work-mode-terminal-safety-actions { position:static; }
+}
+@media(max-width:760px) {
+  .work-mode-main > .work-mode-terminal-panel { top:8px;right:8px;bottom:174px;left:8px; }
+  .work-mode-terminal-panel > .work-mode-terminal-head { padding:9px 110px 9px 12px; gap:7px; }
+  .work-mode-terminal-head .work-mode-terminal-owner { flex-basis:100%; text-align:left; margin-left:0; }
+  .work-mode-main:has(> .work-mode-terminal-panel:not([hidden])) #workModeCancelRequestBtn:not([hidden]) { top:14px;right:117px; }
+  .work-mode-main:has(> .work-mode-terminal-panel:not([hidden])):has(#workModeCancelRequestBtn:not([hidden])) .work-mode-terminal-head { padding-right:250px; }
+  .work-mode-terminal-panel > .work-mode-terminal-body { padding:10px 12px; }
+  .work-mode-terminal-panel > .work-mode-terminal-safety { padding:8px; }
+  .work-mode-terminal-safety > .work-mode-terminal-safety-card { padding:12px; }
+}
+@media(max-height:590px) {
+  .work-mode-main > .work-mode-terminal-panel { bottom:184px; }
+  .work-mode-terminal-panel > .work-mode-terminal-head { min-height:42px; padding-top:6px; padding-bottom:6px; }
+  .work-mode-terminal-body > .work-mode-terminal-screen { min-height:120px; flex-basis:120px; }
+}
+
 </style>
 <link rel="stylesheet" href="/assets/ag3-studio.css?v=526"/>
 <script type="module" src="/assets/work-mode-status.mjs"></script>
@@ -7591,38 +7777,78 @@ body.deaddrop-popover-open {
 </section>
 </div>
 </section>
+<style id="r540AgenticPolishStyle">
+/* AM-025: each editor input is truly limited to its grid track. */
+.work-mode-terminal-env-form {width:100%;min-width:0;grid-template-columns:minmax(0,.8fr) minmax(0,1.15fr) minmax(0,1.3fr) auto;gap:12px;align-items:end;}
+.work-mode-terminal-env-form>.work-mode-terminal-env-field{min-width:0;max-width:100%;}
+.work-mode-terminal-env-form .work-mode-terminal-env-input{display:block;width:100%;min-width:0;max-width:100%;}
+.work-mode-terminal-env-form>.work-mode-terminal-config-btn{white-space:nowrap;}
+@media(max-width:860px){.work-mode-terminal-env-form{grid-template-columns:repeat(2,minmax(0,1fr));}.work-mode-terminal-env-form>.work-mode-terminal-config-btn{justify-self:start;}}
+@media(max-width:610px){.work-mode-terminal-env-form{grid-template-columns:minmax(0,1fr);}}
+/* AM-027: the status button stays in the same header row as the Terminal title. */
+.work-mode-terminal-panel>.work-mode-terminal-head{position:relative;}
+.phase3-runtime-badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);appearance:none;border-radius:999px;border:1px solid rgba(202,213,232,.24);background:rgba(255,255,255,.07);color:#e1e8f3;padding:7px 13px;min-height:32px;white-space:nowrap;font-family:inherit;font-size:12px;font-weight:800;line-height:1.25;cursor:pointer;z-index:2;}
+.phase3-runtime-badge:hover,.phase3-runtime-badge:focus-visible{border-color:rgba(137,192,255,.8);background:rgba(137,192,255,.17);outline-offset:2px;}
+.phase3-runtime-badge.is-running{border-color:rgba(126,231,168,.57);color:#a3f5c5;background:rgba(82,189,116,.13);animation:r540RuntimeBreathing 2.6s ease-in-out infinite;}
+.phase3-runtime-badge.is-changing{border-color:rgba(255,226,124,.55);color:#ffe27c;background:rgba(255,226,124,.12);}
+@keyframes r540RuntimeBreathing{0%,100%{box-shadow:0 0 0 0 rgba(126,231,168,.10)}50%{box-shadow:0 0 0 6px rgba(126,231,168,.16)}}
+@media(prefers-reduced-motion:reduce){.phase3-runtime-badge.is-running{animation:none}}
+/* Keep checkpoint visible when Runtime is collapsed and Emergency Stop occupies the far right. */
+.work-mode-terminal-panel .phase4-model-bar{padding-right:clamp(100px,10vw,126px);}
+/* The Popup is independently scrollable and future-proofed for additional runtimes. */
+#phase3ProjectRuntimeModal .phase3-runtime-dialog{width:min(850px,100%);max-width:850px;}
+#phase3ProjectRuntimeModal .work-mode-terminal-config-body{display:flex;flex-direction:column;gap:13px;overflow:auto;min-width:0;}
+#phase3ProjectRuntimeModal .phase3-runtime-card{display:flex;flex-direction:column;gap:8px;margin:0;border:0;background:transparent;padding:0;}
+#phase3ProjectRuntimeModal .phase3-runtime-row{flex-wrap:wrap;}
+#phase3ProjectRuntimeModal .phase3-runtime-buttons{gap:9px;}
+#phase3ProjectRuntimeModal .phase3-runtime-output{max-height:36vh;overflow:auto;}
+#phase3ProjectRuntimeModal .phase3-backups-list{max-height:36vh;}
+#phase3ProjectRuntimeModal .work-mode-terminal-config-head{padding-right:16px;}
+#phase3ProjectRuntimeModal .work-mode-terminal-config-close{display:flex;align-items:center;justify-content:center;padding:0;line-height:1;margin-left:auto;}
+/* AM-028/029: no ambiguous On/Off control. */
+.work-mode-terminal-toggle{width:auto;max-width:100%;min-width:0;}
+.work-mode-terminal-speech-btn.is-muted{color:#ffb9b9;border-color:rgba(255,150,150,.30);}
+.work-mode-terminal-speech-btn.is-on{color:#a3f5c5;border-color:rgba(126,231,168,.36);}
+.work-mode-terminal-full-notice{display:none;color:#ffe5a0;font-size:12px;line-height:1.42;}
+.work-mode-terminal-full-notice.is-visible{display:block;}
+@media(max-width:1160px){
+ .phase3-runtime-badge{position:static;transform:none;order:0;}
+ .work-mode-terminal-head .work-mode-terminal-owner{flex:1 1 100px;}
+}
+@media(max-width:760px){
+ .work-mode-terminal-panel .phase4-model-bar{padding-right:12px;gap:6px;}
+ .work-mode-terminal-panel .phase4-model-bar span{flex-basis:100%;text-align:left;margin-left:0;}
+ .phase3-runtime-badge{order:0;}
+ #phase3ProjectRuntimeModal .work-mode-terminal-config-head{padding-right:16px;}
+}
+</style>
 <section class="work-mode-terminal-panel" hidden id="workModeTerminalPanel" aria-label="AgentGO Agentic Mode">
-<div class="work-mode-terminal-head"><div class="work-mode-terminal-title">AgentGO Terminal</div><div class="work-mode-terminal-phase">Full / Semi / Manual</div><div class="work-mode-terminal-owner" id="workModeTerminalOwnerLabel">Terminal access is off</div><button class="work-mode-terminal-token-usage" id="workModeTerminalTokenUsage" type="button" data-tooltip="Input: 0 · Output: 0 · Builder calls: 0" aria-label="Task tokens: 0. Input 0, output 0, Builder calls 0">TASK TOKENS: 0</button><button type="button" class="work-mode-terminal-config-btn" id="phase7DesktopQuickStop" title="Immediately stop AgentGO desktop input; release held mouse/keyboard controls">Stop Desktop</button><button class="work-mode-terminal-close" id="workModeTerminalCloseBtn" type="button" aria-label="Close terminal monitor" title="Close terminal monitor">×</button></div>
+<div class="work-mode-terminal-head"><div class="work-mode-terminal-title">AgentGO Terminal</div><button type="button" id="computerManagementModeBtn" aria-pressed="false" aria-label="Computer Management Mode: Off" title="Computer Management Mode (CMM) lets AgentGO request access to applications and files outside the project workspace on this computer. Actions remain subject to your approved permissions.">Computer Management Mode</button><button type="button" id="phase3RuntimeBadge" class="phase3-runtime-badge" aria-label="Project runtime status: Stopped. Open project runtime controls" aria-haspopup="dialog" aria-controls="phase3ProjectRuntimeModal" title="Open Project Runtime controls">Runtime: Stopped</button><div class="work-mode-terminal-owner" id="workModeTerminalOwnerLabel">Terminal access is off</div><button class="work-mode-terminal-token-usage" id="workModeTerminalTokenUsage" type="button" data-tooltip="Input: 0 · Output: 0 · Builder calls: 0" aria-label="Task tokens: 0. Input 0, output 0, Builder calls 0">TASK TOKENS: 0</button><button type="button" class="work-mode-terminal-config-btn" id="phase7DesktopQuickStop" hidden title="Stop the currently active desktop automation without ending Agentic Mode">Stop Desktop Control</button><button class="work-mode-terminal-close" id="workModeTerminalCloseBtn" type="button" aria-label="Close terminal monitor" title="Close terminal monitor">×</button></div>
 <div class="work-mode-terminal-body">
-<div class="phase3-runtime-card" id="phase3RuntimeCard" hidden>
-  <div class="phase3-runtime-row"><strong id="phase3RuntimeTitle">Project Runtime</strong><span id="phase3RuntimeStatus">Not running</span></div>
-  <div class="phase3-runtime-meta" id="phase3RuntimeInfo">Configure your project executable in Runtime Settings.</div>
-  <div class="phase3-runtime-buttons">
-    <button type="button" data-phase3-action="build">Build</button><button type="button" data-phase3-action="test">Test</button><button type="button" data-phase3-action="start">Start</button><button type="button" data-phase3-action="restart">Restart</button><button type="button" data-phase3-action="stop">Stop</button><button type="button" id="phase3OpenProject">Open Project</button><button type="button" id="phase3ViewLogs">Logs</button><button type="button" id="phase3ShowBackups">Backups</button><button type="button" id="phase3ShowSettings">Settings</button>
-  </div>
-  <pre class="phase3-runtime-output" id="phase3RuntimeOutput" hidden></pre>
-  <div id="phase3BackupList" class="phase3-backups-list" hidden></div>
-</div>
 <div class="phase4-model-bar" id="phase4ModelBar"><button type="button" id="phase4BuilderBadge" title="Configure Agentic Builder model">Builder: Not selected</button><button type="button" id="phase4ObserverBadge" title="Configure Agentic Observer model">Observer: Not selected</button><span id="phase4CostBadge">Estimated $0.00</span></div>
 <div class="phase3-setting-note" id="phase7DesktopLiveStatus" hidden aria-live="polite"></div>
 <div class="phase4-activity" id="phase4ActivityTimeline" aria-label="Chronological Agentic activity"></div>
 <div class="work-mode-terminal-screen" id="workModeTerminalScreen" aria-live="polite"><div class="work-mode-terminal-line is-agentgo">AgentGO → Terminal Monitor</div><div class="work-mode-terminal-line is-muted">Full mode can continue command-and-result turns automatically, while Semi and Manual retain their approval controls.</div><div class="work-mode-terminal-line is-process">Each agentic task works in an isolated staged workspace. Canonical project files change only after you review and merge staged changes.</div></div><div class="work-mode-manual-approval" hidden id="workModeManualApproval" aria-live="polite"></div><div class="work-mode-agentic-review" hidden id="workModeAgenticReview" aria-live="polite"></div>
 <div class="work-mode-terminal-note">Full Auto uses Maximum Runs to prevent an accidental loop from continuing indefinitely and consuming tokens. Emergency Stop remains available above this panel.</div>
-<div class="work-mode-terminal-blocked-note" id="workModeTerminalBlockedNote"></div>
+<div class="work-mode-terminal-blocked-note" id="workModeTerminalBlockedNote"></div><div class="work-mode-terminal-full-notice" id="workModeTerminalFullNotice">Full Mode automatically executes eligible project commands and continues Builder runs, up to Maximum Runs. Privileged system changes still require approval. Use a restricted VM for stronger isolation.</div>
 <div class="work-mode-terminal-controls">
 <div class="work-mode-terminal-modes" role="group" aria-label="Agentic terminal mode"><button class="work-mode-terminal-mode" data-terminal-mode="full" type="button">Full</button><button class="work-mode-terminal-mode" data-terminal-mode="semi" type="button">Semi</button><button class="work-mode-terminal-mode is-selected" data-terminal-mode="manual" type="button">Manual</button></div>
 <label class="work-mode-terminal-max is-disabled" id="workModeTerminalMaxWrap">Max Runs <input id="workModeTerminalMaxRuns" type="number" min="1" step="1" value="50" aria-label="Maximum Full Auto runs" disabled/></label>
-<div class="work-mode-terminal-tools"><button class="work-mode-terminal-tool" id="workModeTerminalSettingsBtn" type="button" title="Terminal whitelist settings" aria-label="Terminal whitelist settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.5 4.5h5l.6 2.1 2 .9 1.9-.9 2.5 4.3-1.6 1.5.2 2.2 1.4 1.6-2.5 4.3-2.1-.7-1.8 1.3-.4 2.2h-5l-.5-2.2-1.9-1.3-2.1.7-2.5-4.3 1.5-1.6.2-2.2-1.7-1.5 2.5-4.3 2 .9 2-.9.3-2.1Z"/><circle cx="12" cy="13" r="2.6"/></svg></button><button class="work-mode-terminal-tool" id="workModeTerminalEnvBtn" type="button" title="Project environment variables" aria-label="Project environment variables"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3.75 6.75h6l1.5 1.75h9v9.75h-16.5z"/><path d="M3.75 8.5h16.5"/></svg></button><button class="work-mode-terminal-tool" id="workModeObserverToolsBtn" type="button" aria-label="Observer tools and permissions" title="Observer tools and permissions"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3.5 20 7v5c0 5-3.5 7.8-8 9-4.5-1.2-8-4-8-9V7l8-3.5Z" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="work-mode-terminal-tool" id="workModeRuntimeBtn" type="button" aria-label="Project runtime and settings" title="Project runtime and backups">▣</button></div>
-<button class="work-mode-terminal-stop" hidden id="workModeTerminalStopBtn" type="button">Stop</button><button class="work-mode-terminal-toggle" id="workModeTerminalToggleBtn" type="button" aria-pressed="false">Off</button>
+<div class="work-mode-terminal-tools"><button class="work-mode-terminal-tool work-mode-terminal-speech-btn" id="workModeTerminalSpeechBtn" type="button" aria-pressed="false" aria-label="Toggle AgentGO speech" title="Toggle AgentGO speech; disabling unloads Kokoro if installed"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z" stroke-linejoin="round"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12" stroke-linecap="round"/></svg></button><button class="work-mode-terminal-tool" id="workModeTerminalSettingsBtn" type="button" title="Terminal whitelist settings" aria-label="Terminal whitelist settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.5 4.5h5l.6 2.1 2 .9 1.9-.9 2.5 4.3-1.6 1.5.2 2.2 1.4 1.6-2.5 4.3-2.1-.7-1.8 1.3-.4 2.2h-5l-.5-2.2-1.9-1.3-2.1.7-2.5-4.3 1.5-1.6.2-2.2-1.7-1.5 2.5-4.3 2 .9 2-.9.3-2.1Z"/><circle cx="12" cy="13" r="2.6"/></svg></button><button class="work-mode-terminal-tool" id="workModeTerminalEnvBtn" type="button" title="Project environment variables" aria-label="Project environment variables"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3.75 6.75h6l1.5 1.75h9v9.75h-16.5z"/><path d="M3.75 8.5h16.5"/></svg></button><button class="work-mode-terminal-tool" id="workModeObserverToolsBtn" type="button" aria-label="Observer tools and permissions" title="Observer tools and permissions"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3.5 20 7v5c0 5-3.5 7.8-8 9-4.5-1.2-8-4-8-9V7l8-3.5Z" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="work-mode-terminal-tool" id="cmmCommandsBtn" type="button" title="Computer Management permissions for this project" aria-label="Open Computer Management permissions"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3.5h14v17H5z" stroke-linejoin="round"/><path d="M9 7h6M9 11h6m-6 4 2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<button class="work-mode-terminal-stop" hidden id="workModeTerminalStopBtn" type="button">Stop</button><button class="work-mode-terminal-toggle" id="workModeTerminalToggleBtn" type="button" aria-pressed="false">Enable Terminal Access</button>
+</div>
 </div>
 <div class="work-mode-terminal-safety" id="workModeTerminalSafetyLayer">
 <div class="work-mode-terminal-safety-card">
+<div class="work-mode-terminal-safety-copy-column">
 <div class="work-mode-terminal-safety-title">AgentGO Terminal Access Safety Notice</div>
 <p class="work-mode-terminal-safety-copy">AgentGO blocks AI command requests that directly target locations outside the active project area. However, allowing AI to write and execute code means that a launched program may perform actions beyond what is visible in the original command request, including accessing files outside the project. This is a limitation of application-level command guardrails, not something any application can guarantee against completely.</p>
 <p class="work-mode-terminal-safety-copy">For stronger isolation, AgentGO recommends using terminal access inside a controlled virtual machine, such as VirtualBox.</p>
 <ul class="work-mode-terminal-safety-list"><li>Do not provide sensitive shared folders or credentials.</li><li>Restrict VM access to the host and private-network ranges with firewall rules.</li><li>Expose only the specific ports needed to reach AgentGO or administer the VM.</li><li>Avoid bridged networking unless direct LAN access is intentionally required.</li></ul>
 <p class="work-mode-terminal-safety-copy">For configuration guidance, search for <strong>VirtualBox block guest access to local network while allowing internet</strong> together with the name of your host operating system and firewall. Always test the isolation before enabling terminal access: confirm the VM cannot reach the host, router, or other private-network devices except through access you intentionally allow.</p>
 <p class="work-mode-terminal-safety-copy"><strong>Agentic context:</strong> During agentic work, AgentGO temporarily ignores Work Mode Memory, AI Builder Role, Response Mode, AgentGO Styling, and model-wide Ugg styling. Compact Ugg formatting remains active only for the internal task-progress summary. The configured local Observer can accept delegated investigation and testing work under project-specific permissions; project source changes remain Builder-only. Saved normal Work Mode settings remain unchanged.</p>
+</div>
+<div class="work-mode-terminal-safety-action-column">
 <dl class="work-mode-terminal-machine"><dt>Computer</dt><dd id="workModeTerminalComputer">Loading…</dd><dt>Operating system</dt><dd id="workModeTerminalOS">Loading…</dd><dt>Architecture</dt><dd id="workModeTerminalArch">Loading…</dd><dt>Project workspace</dt><dd id="workModeTerminalWorkspace">Loading…</dd><dt>Virtual environment</dt><dd id="workModeTerminalVM">Loading…</dd></dl>
 <div class="work-mode-terminal-capture-permission" id="workModeTerminalCapturePermission"><button class="work-mode-terminal-capture-btn" id="workModeTerminalCaptureBtn" type="button" aria-label="Allow AI to request screenshots from an app or screen" title="Allow AI to request screenshots from an app or screen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8.25 6.75 9.5 4.75h5l1.25 2h2.5A2.25 2.25 0 0 1 20.5 9v7.25a2.25 2.25 0 0 1-2.25 2.25H5.75a2.25 2.25 0 0 1-2.25-2.25V9a2.25 2.25 0 0 1 2.25-2.25h2.5Z" stroke-linejoin="round"/><circle cx="12" cy="12.5" r="3.25"/></svg></button><span id="workModeTerminalCaptureLabel">Allow AI to request screenshots from an app or screen.</span></div>
 <label class="work-mode-terminal-ack"><input id="workModeTerminalSafetyCheck" type="checkbox"/> <span>I understand that AgentGO guards direct AI commands, but executable code may operate beyond those command-level guardrails.</span></label>
@@ -7631,6 +7857,21 @@ body.deaddrop-popover-open {
 </div>
 </div>
 </section>
+<div class="work-mode-terminal-config-modal" hidden id="phase3ProjectRuntimeModal" role="dialog" aria-modal="true" aria-labelledby="phase3ProjectRuntimeTitle">
+<div class="work-mode-terminal-config-card phase3-runtime-dialog">
+<div class="work-mode-terminal-config-head"><div class="work-mode-terminal-config-title" id="phase3ProjectRuntimeTitle">Project Runtime</div><button class="work-mode-terminal-config-close" id="phase3ProjectRuntimeClose" type="button" aria-label="Close project runtime controls" title="Close project runtime controls">×</button></div>
+<div class="work-mode-terminal-config-body">
+<p class="work-mode-terminal-config-copy">Build, test, run, and manage the application you're developing. These controls operate your project, not AgentGO. Set build commands, executable, and preview URL in <strong>Settings</strong>.</p>
+<div class="phase3-runtime-card" id="phase3RuntimeCard">
+  <div class="phase3-runtime-row"><strong id="phase3RuntimeTitle">Project Runtime</strong><span id="phase3RuntimeStatus">Not running</span></div>
+  <div class="phase3-runtime-meta" id="phase3RuntimeInfo">Configure your project executable in Runtime Settings.</div>
+  <div class="phase3-runtime-buttons">
+    <button type="button" data-phase3-action="build">Build</button><button type="button" data-phase3-action="test">Test</button><button type="button" data-phase3-action="start">Start</button><button type="button" data-phase3-action="restart">Restart</button><button type="button" data-phase3-action="stop">Stop</button><button type="button" id="phase3OpenProject" title="Open the configured project preview URL">Open Preview</button><button type="button" id="phase3ViewLogs">Logs</button><button type="button" id="phase3ShowBackups">Backups</button><button type="button" id="phase3ShowSettings">Settings</button>
+  </div>
+  <pre class="phase3-runtime-output" id="phase3RuntimeOutput" hidden></pre>
+  <div id="phase3BackupList" class="phase3-backups-list" hidden></div>
+</div>
+</div></div></div>
 <div class="work-mode-terminal-config-modal" hidden id="workModeTerminalWhitelistModal" role="dialog" aria-modal="true" aria-labelledby="workModeTerminalWhitelistTitle">
 <div class="work-mode-terminal-config-card">
 <div class="work-mode-terminal-config-head"><div class="work-mode-terminal-config-title" id="workModeTerminalWhitelistTitle">Project Command Whitelist</div><button class="work-mode-terminal-config-close" id="workModeTerminalWhitelistCloseBtn" type="button" aria-label="Close whitelist editor">×</button></div>
@@ -7736,92 +7977,300 @@ body.deaddrop-popover-open {
 @media(max-width:1000px){.agentic-settings-columns{grid-template-columns:minmax(0,1fr);gap:16px;}.agentic-settings-column+ .agentic-settings-column{border-left:0;padding-left:0;border-top:1px solid rgba(255,255,255,.18);padding-top:16px;}.agentic-settings-column .phase2-permission-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:610px){.work-mode-terminal-config-modal{padding:8px;}.work-mode-terminal-config-modal .work-mode-terminal-config-card{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);}.work-mode-terminal-config-modal .work-mode-terminal-config-body{padding:12px;}.agentic-settings-column .phase3-settings-grid,.agentic-settings-column .phase2-permission-grid,.agentic-submenu-buttons{grid-template-columns:minmax(0,1fr);}.work-mode-terminal-config-modal .phase2-context-grid{flex-direction:column;}.work-mode-terminal-config-modal .work-mode-terminal-env-row,.work-mode-terminal-config-modal .work-mode-terminal-env-form{grid-template-columns:minmax(0,1fr);}}
 </style>
+<style id="phase3WizardStyle">
+/* r537 AM-021A: progressive Agentic setup. Phase 4 will break out runtime/permission pages. */
+#phase3RuntimeModal .phase3-settings-card{width:min(940px,100%);max-width:940px}
+#phase3RuntimeModal .work-mode-terminal-config-head{padding-right:112px}
+#phase3RuntimeModal .work-mode-terminal-config-body{display:block;padding:19px 24px 22px}
+#phase3RuntimeModal .agentic-wizard-steps>[hidden]{display:none!important}
+.agentic-wizard-progress{display:flex;justify-content:space-between;align-items:center;gap:14px;color:#b5c6dd;font-size:13px;font-weight:700;margin:0 0 10px}
+.agentic-wizard-bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:18px}
+.agentic-wizard-bars span{height:5px;background:#36445b;border-radius:99px}
+.agentic-wizard-bars span.current{background:#51ade7}
+.agentic-wizard-bars span.complete{background:#7ee7a8}
+.agentic-wizard-step>h3{font-size:21px;color:#f2f5ff;margin:0 0 8px}
+.agentic-wizard-lead{font-size:15px;line-height:1.6;color:#bfd0e4;margin:0 0 18px}
+.agentic-wizard-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.agentic-wizard-card{background:#192638;border:1px solid rgba(130,164,209,.29);border-radius:13px;padding:16px;min-width:0}
+.agentic-wizard-card h4{margin:0 0 7px;color:#e9f2fc;font-size:17px}
+.agentic-wizard-card .phase3-settings-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+.agentic-wizard-card p{font-size:14px;line-height:1.55;color:#b4c6de;margin:0 0 13px}
+.agentic-wizard-card .agentic-wizard-help{font-size:12px;margin:10px 0 0;color:#b6cbdd}
+.agentic-wizard-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.agentic-wizard-form .phase3-settings-grid{display:contents}
+#phase3RuntimeModal .phase3-settings-grid label{display:grid;gap:7px;min-width:0;font-size:14px;font-weight:700;color:#e9f3ff}
+#phase3RuntimeModal .phase3-settings-grid input,#phase3RuntimeModal .phase3-settings-grid select{width:100%;min-width:0;box-sizing:border-box;padding:10px 12px;border:1px solid #637795;border-radius:9px;background:#111c2e;color:white;font:15px inherit}
+#phase3RuntimeModal .phase3-settings-grid label[hidden]{display:none!important}
+.agentic-wizard-hint{font-size:13px;color:#b9cbe2;line-height:1.6;margin:12px 0 0}
+.agentic-wizard-default{color:#a7e6c6;font-size:13px;line-height:1.5;margin:4px 0 12px}
+.agentic-wizard-details{border:1px solid rgba(156,183,219,.25);background:#192638;border-radius:12px;margin:9px 0;overflow:hidden}
+.agentic-wizard-details>summary{cursor:pointer;color:#e5efff;font-size:15px;font-weight:800;padding:13px 16px;list-style-position:inside}
+.agentic-wizard-details>div{padding:5px 16px 16px}
+.agentic-wizard-details .phase3-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.agentic-wizard-details .phase3-setting-note{font-size:13px}
+.agentic-wizard-review{display:grid;gap:8px;margin:8px 0 16px}
+.agentic-wizard-review>div{display:flex;gap:12px;justify-content:space-between;background:rgba(255,255,255,.035);padding:10px 12px;border-radius:9px;font-size:14px;flex-wrap:wrap}
+.agentic-wizard-review strong{color:#edf4ff}.agentic-wizard-review span{color:#bcd1e8;overflow-wrap:anywhere;text-align:right}
+#phase3WizardStatus{color:#ffde96;min-height:0;font-size:13px;line-height:1.45;margin-top:11px}
+#phase3WizardStatus:empty{display:none}
+#phase3RuntimeModal .work-mode-terminal-config-actions{justify-content:flex-end;gap:9px}
+#phase3RuntimeModal .work-mode-terminal-config-actions [hidden]{display:none!important}
+#phase3RuntimeModal .work-mode-terminal-config-btn:focus-visible{outline:2px solid #83c7ff;outline-offset:2px}
+@media(max-width:690px){.agentic-wizard-card-grid,.agentic-wizard-form,.agentic-wizard-details .phase3-settings-grid{grid-template-columns:minmax(0,1fr)}#phase3RuntimeModal .work-mode-terminal-config-body{padding:14px}#phase3RuntimeModal .work-mode-terminal-config-head{padding-right:112px}#phase3RuntimeModal [data-phase3-wizard-step="2"] .phase3-settings-grid{grid-template-columns:minmax(0,1fr)!important}.agentic-wizard-card{padding:12px}.agentic-wizard-step>h3{font-size:18px}}
+</style>
+<style id="phase4WizardStyle">
+/* r538: seven short project setup screens and two optional sub-wizards. */
+#phase3RuntimeModal .agentic-wizard-bars{grid-template-columns:repeat(7,minmax(0,1fr))}
+#phase5NotificationsModal .agentic-wizard-bars{grid-template-columns:repeat(2,minmax(0,1fr))}
+#workModeObserverToolsModal .phase2-tools-card{width:min(850px,100%);max-width:850px}
+#phase5NotificationsModal .phase3-settings-card{width:min(740px,100%);max-width:740px}
+#workModeObserverToolsModal .work-mode-terminal-config-head,#phase5NotificationsModal .work-mode-terminal-config-head{padding-right:112px}
+#workModeObserverToolsModal .work-mode-terminal-config-body,#phase5NotificationsModal .work-mode-terminal-config-body{display:block;padding:19px 24px 22px;overflow-y:auto;min-height:0}
+[data-phase2-wizard-step][hidden],[data-phase5-wizard-step][hidden]{display:none!important}
+.agentic-child-heading{font-size:20px;color:#f1f6ff;margin:0 0 8px}
+#workModeObserverToolsModal .agentic-wizard-card,#phase5NotificationsModal .agentic-wizard-card{display:grid;gap:10px}
+#workModeObserverToolsModal .phase2-permission-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+#workModeObserverToolsModal .phase2-context-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#workModeObserverToolsModal .phase2-context-grid label,#workModeObserverToolsModal .phase2-block-field{min-width:0}
+#workModeObserverToolsModal .phase2-context-grid input,#workModeObserverToolsModal .phase2-context-grid select{min-width:0;width:100%;box-sizing:border-box}
+#workModeObserverToolsModal .phase2-context-tests{display:flex;gap:8px;flex-wrap:wrap}
+#workModeObserverToolsModal .phase2-permission-row{font-size:14px}
+#phase5NotificationsModal .phase5-prefs{display:grid;gap:9px}
+.agentic-wizard-validation{color:#ffd99b;font-size:13px;margin-top:12px}
+.agentic-wizard-validation:empty{display:none}
+#workModeObserverToolsModal .work-mode-terminal-config-actions [hidden],#phase5NotificationsModal .work-mode-terminal-config-actions [hidden]{display:none!important}
+@media(max-width:690px){#workModeObserverToolsModal .work-mode-terminal-config-body,#phase5NotificationsModal .work-mode-terminal-config-body{padding:12px}#workModeObserverToolsModal .phase2-context-grid{grid-template-columns:minmax(0,1fr)}#workModeObserverToolsModal .work-mode-terminal-config-head,#phase5NotificationsModal .work-mode-terminal-config-head{padding-right:112px}}
+</style>
+<style id="phase5AgenticPolishStyle">
+/* r539: compact optional cost settings; centered Agentic close icons and readable status badges. */
+#phase3RuntimeModal #phase4PricingOptional{grid-column:1 / -1;margin-top:5px}
+#phase3RuntimeModal #phase4PricingOptional>summary{color:#c9e6ff}
+#phase3RuntimeModal #phase4PricingOptional .agentic-wizard-form{margin:4px 0 6px}
+#phase4PricingOptional[hidden]{display:none!important}
+#phase3RuntimeModal .agentic-pricing-warning{color:#ffdb99;font-size:13px;line-height:1.5;margin:6px 0 0}
+.work-mode-terminal-head .work-mode-terminal-phase{font-size:.76rem;padding:5px 9px}
+.work-mode-terminal-head .work-mode-terminal-token-usage{font-size:.76rem;padding:6px 10px}
+.work-mode-terminal-head .work-mode-terminal-owner{font-size:.78rem}
+.work-mode-terminal-head #phase7DesktopQuickStop{font-size:.8rem;padding:8px 12px}
+.work-mode-terminal-head .work-mode-terminal-close,
+#phase3RuntimeModal .work-mode-terminal-config-close {display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;padding:0;font-family:Arial,sans-serif;font-size:19px}
+.work-mode-terminal-head #phase7DesktopQuickStop[hidden]{display:none!important}
+</style>
+<style id="phase6AgenticDefaultsStyle">
+/* r542: unsaved-only Restore Defaults and easy-to-audit non-default review rows. */
+#phase3RuntimeModal .agentic-default-header-actions{display:flex;align-items:center;gap:10px;margin-left:auto;min-width:0}
+#phase3RuntimeModal .agentic-default-header-actions .work-mode-terminal-config-close{margin-left:0}
+#phase3RuntimeModal .agentic-restore-defaults{font-size:13px;padding:8px 12px;border-radius:10px;background:rgba(126,231,168,.09);border-color:rgba(126,231,168,.35);color:#c5f4dc;white-space:nowrap}
+#phase3RuntimeModal .agentic-restore-defaults:hover{background:rgba(126,231,168,.16)}
+#phase3RuntimeModal .agentic-restore-defaults:focus-visible{outline:2px solid #83c7ff;outline-offset:2px}
+#phase3RuntimeModal .agentic-default-review-info{border:1px solid rgba(126,231,168,.22);border-radius:10px;padding:11px 13px;background:rgba(126,231,168,.055);color:#caecdc;font-size:14px;line-height:1.45}
+#phase3RuntimeModal .agentic-wizard-review>div.agentic-nondefault{background:rgba(255,183,91,.09);border:1px solid rgba(255,183,91,.44)}
+#phase3RuntimeModal .agentic-wizard-review>div.agentic-review-normal{border:1px solid transparent}
+#phase3RuntimeModal .agentic-wizard-review .agentic-review-info{display:flex;flex-direction:column;gap:4px;align-items:flex-end;max-width:min(72%,650px);text-align:right}
+#phase3RuntimeModal .agentic-wizard-review .agentic-review-info>span{text-align:right}
+#phase3RuntimeModal .agentic-review-expected{color:#ffd28b;font-size:12px}
+#phase3RuntimeModal .agentic-review-changed{font-size:11px;font-weight:900;letter-spacing:.03em;color:#ffd28b;margin-left:8px}
+/* Keep Restore Defaults and the close button out of Emergency Stop's reserved area. */
+@media(max-width:690px){#phase3RuntimeModal .agentic-default-header-actions{gap:6px}#phase3RuntimeModal .agentic-restore-defaults{font-size:12px;padding:7px 9px}#phase3RuntimeModal .agentic-wizard-review .agentic-review-info{max-width:100%;align-items:flex-start;text-align:left}#phase3RuntimeModal .agentic-wizard-review .agentic-review-info>span{text-align:left}}
+@media(max-width:380px){#phase3RuntimeModal .agentic-restore-defaults{font-size:11px;padding:7px 5px}}
+</style>
 <div class="work-mode-terminal-config-modal" hidden id="phase3RuntimeModal" role="dialog" aria-modal="true" aria-labelledby="phase3SettingsTitle">
   <div class="work-mode-terminal-config-card phase3-settings-card">
-    <div class="work-mode-terminal-config-head"><div class="work-mode-terminal-config-title" id="phase3SettingsTitle">Agentic Mode — Project Setup & Runtime</div><button class="work-mode-terminal-config-close" type="button" id="phase3SettingsClose" aria-label="Close runtime settings">×</button></div>
-    <div class="work-mode-terminal-config-body">
-      <p class="phase3-setting-note" id="phase3FirstReview">Review these project-specific settings before the first Agentic task. They are retained for this project.</p>
-      <div class="agentic-settings-columns"><section class="agentic-settings-column">
-      <div class="phase4-settings-section">
-        <h4>Agentic Models &amp; Spending</h4>
-        <p class="phase3-setting-note">Both models are required. Observer delegation currently uses local Ollama; other providers may be added later.</p>
-        <div class="phase3-settings-grid">
-          <label>AI-Builder (programming &amp; decisions) <select id="phase4BuilderSelect"></select></label>
-          <label>Worker / Observer AI (local recommended) <select id="phase4ObserverSelect"></select></label>
-          <label>Estimated spending checkpoint (USD) <input id="phase4Budget" type="number" min="0.01" step="0.01" value="20.00" /></label>
-          <label>Builder context <select id="phase4BuilderContext"><option value="automatic">Automatic Maximum (default)</option><option value="manual">Manual limit</option></select></label>
-          <label id="phase4BuilderManualWrap" hidden>Manual Builder context tokens <input id="phase4BuilderManual" type="number" min="4096" max="1048576" value="32768" step="1024" /></label>
-          <label id="phase4InputPriceWrap">Builder input USD / 1M tokens <input id="phase4InputPrice" type="number" min="0" step="any" placeholder="Enter provider price" /></label>
-          <label id="phase4OutputPriceWrap">Builder output USD / 1M tokens <input id="phase4OutputPrice" type="number" min="0" step="any" placeholder="Enter provider price" /></label>
-        </div>
-        <p class="phase3-setting-note" id="phase4PricingHint">Provider model prices are estimates. Enter the current rates if not available; cached input is counted at the full input rate.</p>
-        <h4>Resource Supervisor</h4>
-        <div class="phase3-settings-grid">
-          <label>CPU safety temperature (°C) <input id="phase4CpuTemp" type="number" min="60" max="95" step="1" value="90" /></label>
-          <label>Memory pause threshold (%) <input id="phase4Memory" type="number" min="60" max="100" step="1" value="94" /></label>
-          <label>Sustained CPU threshold (%) <input id="phase4Cpu" type="number" min="70" max="100" step="1" value="99" /></label>
-          <label>CPU threshold duration (seconds) <input id="phase4CpuSeconds" type="number" min="10" max="600" step="5" value="60" /></label>
-        </div>
-        <p class="phase3-setting-note">AgentGO reuses its local Monitor collector while Agentic runs, even after browser disconnects. New operations wait at safe boundaries; a running program is not forcibly terminated.</p>
+    <div class="work-mode-terminal-config-head"><div class="work-mode-terminal-config-title" id="phase3SettingsTitle">AGENTIC MODE SETUP</div><div class="agentic-default-header-actions"><button class="work-mode-terminal-config-btn agentic-restore-defaults" type="button" id="phase3RestoreDefaults" title="Reset the unsaved setup fields to recommended defaults">↺ Restore Defaults</button><button class="work-mode-terminal-config-close" type="button" id="phase3SettingsClose" aria-label="Close Agentic setup">×</button></div></div>
+    <div class="work-mode-terminal-config-body" id="phase3WizardBody">
+      <div class="agentic-wizard-progress"><span id="phase3WizardCount">Step 1 of 7</span><span id="phase3WizardStepName">AI Models &amp; Context</span></div>
+      <div class="agentic-wizard-bars" id="phase3WizardBars" aria-hidden="true"><span class="current"></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="agentic-wizard-steps">
+        <section class="agentic-wizard-step" data-phase3-wizard-step="0">
+          <h3>Choose your AI models</h3>
+          <p class="agentic-wizard-lead">Agentic Mode lets AI help work on your project and use approved tools. Choose a primary AI Builder for decisions and a separate Worker / Observer to investigate and verify work. AgentGO executes commands under its permission controls.</p>
+          <div class="agentic-wizard-card-grid">
+            <div class="agentic-wizard-card"><h4>AI Builder</h4><p>Your main reasoning and programming model. A capable cloud model is often useful, but may incur API charges.</p>
+              <div class="phase3-settings-grid">
+                <label>Builder model <select id="phase4BuilderSelect"></select></label>
+                <label>Maximum context window <select id="phase4BuilderContext"><option value="automatic">Automatic (existing default)</option><option value="8192">8K</option><option value="16384">16K</option><option value="32768">32K</option><option value="65536">64K</option><option value="131072">128K</option><option value="manual">Custom…</option></select></label>
+                <label id="phase4BuilderManualWrap" hidden>Custom Builder context (tokens) <input id="phase4BuilderManual" type="number" min="4096" max="1048576" value="32768" step="1024" /></label>
+              </div>
+              <p class="agentic-wizard-help">Automatic respects AgentGO's existing model handling. A manually selected size must be supported by your provider and model.</p>
+            </div>
+            <div class="agentic-wizard-card"><h4>Worker / Observer AI</h4><p>Inspects and tests the Builder's work. AgentGO currently requires a separate local Ollama Observer; this can reduce API costs.</p>
+              <div class="phase3-settings-grid">
+                <label>Observer model <select id="phase4ObserverSelect"></select></label>
+                <label>Maximum context window <select id="phase3ObserverContext"><option value="automatic">Automatic (32K preferred)</option><option value="8192">8K</option><option value="16384">16K</option><option value="32768">32K</option><option value="65536">64K</option><option value="131072">128K</option><option value="manual">Custom…</option></select></label>
+                <label id="phase3ObserverManualWrap" hidden>Custom Observer context (tokens) <input id="phase3ObserverManual" type="number" min="4096" max="262144" value="32768" step="1024" /></label>
+              </div>
+              <p class="agentic-wizard-help">Larger contexts use more local RAM/VRAM. Manual sizes are not automatically validated against the selected model.</p>
+            </div>
+          </div>
+        </section>
+        <section class="agentic-wizard-step" data-phase3-wizard-step="1" hidden>
+          <h3>Spending controls</h3>
+          <p class="agentic-wizard-lead">Token prices are optional. If you supply both prices, AgentGO estimates cloud Builder costs and pauses at your spending checkpoint. Without prices, Agentic Mode still works, but dollar cost and spending checkpoints are unavailable. This is never a provider-enforced billing limit.</p>
+          <p class="agentic-wizard-default">The default $20 checkpoint is only used when cost tracking is configured. Resource safety checks work regardless of pricing.</p>
+          <div class="agentic-wizard-card">
+            <div class="agentic-wizard-form phase3-settings-grid">
+              <label>Estimated spending checkpoint (USD) <input id="phase4Budget" type="number" min="0.01" max="100000000" step="0.01" value="20.00" /></label>
+              <details id="phase4PricingOptional" class="agentic-wizard-details">
+                <summary>Optional — Enable API Cost Tracking</summary>
+                <div>
+                  <div class="agentic-wizard-form phase3-settings-grid">
+                    <label id="phase4InputPriceWrap">Builder input USD / 1M tokens <input id="phase4InputPrice" type="number" min="0" step="any" placeholder="Optional provider price" /></label>
+                    <label id="phase4OutputPriceWrap">Builder output USD / 1M tokens <input id="phase4OutputPrice" type="number" min="0" step="any" placeholder="Optional provider price" /></label>
+                  </div>
+                  <p class="agentic-wizard-hint" id="phase4PricingHint">Leave both fields blank to skip tracking; enter both positive prices to enable estimates.</p>
+                </div>
+              </details>
+            </div>
+            <p id="phase4PricingAvailability" class="agentic-pricing-warning" aria-live="polite">No prices set: cost unavailable and checkpoint inactive.</p>
+          </div>
+        </section>
+        <section class="agentic-wizard-step" data-phase3-wizard-step="2" hidden>
+          <h3>Resource safety</h3>
+          <p class="agentic-wizard-lead">AgentGO's local Monitor checks resource thresholds during Agentic work. The defaults are generally suitable; adjust them only for the hardware you know you want to protect.</p>
+          <p class="agentic-wizard-default">Defaults: CPU temperature 90°C · Memory 94% · Sustained CPU 99% for 60 seconds.</p>
+          <div class="agentic-wizard-card"><div class="phase3-settings-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+            <label>CPU safety temperature (°C) <input id="phase4CpuTemp" type="number" min="60" max="95" step="1" value="90" /></label>
+            <label>Memory pause threshold (%) <input id="phase4Memory" type="number" min="60" max="100" step="1" value="94" /></label>
+            <label>Sustained CPU threshold (%) <input id="phase4Cpu" type="number" min="70" max="100" step="1" value="99" /></label>
+            <label>CPU threshold duration (seconds) <input id="phase4CpuSeconds" type="number" min="10" max="600" step="5" value="60" /></label>
+          </div><p class="agentic-wizard-hint">At safe boundaries, AgentGO can wait before starting a new operation. It does not forcibly terminate a program just because it crosses these thresholds.</p></div>
+        </section>
+        <section class="agentic-wizard-step" data-phase3-wizard-step="3" hidden>
+          <h3>Observer permissions &amp; context tests</h3>
+          <p class="agentic-wizard-lead">Your Worker / Observer can inspect and verify work within project-specific permissions. Read-only project access and private notes are built in; higher-risk tools remain under your control.</p>
+          <div class="agentic-wizard-card-grid">
+            <div class="agentic-wizard-card">
+              <h4>Review Observer access</h4>
+              <p>Choose which tests, browser functions, desktop tools, and approved network hosts the Observer may use. Sensitive permissions remain off unless you explicitly enable them.</p>
+              <button class="work-mode-terminal-config-btn" id="phase3ObserverPermissions" type="button">Review Observer Permissions &amp; Context Tests</button>
+              <p class="agentic-wizard-help">Opens a separate four-part permission wizard. Its Save Project Permissions button is a separate, explicit save.</p>
+            </div>
+            <div class="agentic-wizard-card">
+              <h4>Local context verification</h4>
+              <p>Context-size tests may consume substantial local resources and are optional. Keep Automatic unless you have measured a different size.</p>
+              <p id="phase3WizardObserverSummary" class="agentic-wizard-hint">Observer permission details will load when you open the wizard.</p>
+              <p class="agentic-wizard-help">If you changed the Observer model above, save this project first before calibrating the new model.</p>
+            </div>
+          </div>
+        </section>
+        <section class="agentic-wizard-step" data-phase3-wizard-step="4" hidden>
+          <h3>Project runtime &amp; backups</h3>
+          <p class="agentic-wizard-lead">These options help you build, test, and run project applications. They are not required for ordinary AI-assisted coding.</p>
+          <div class="agentic-wizard-card">
+            <h4>Backup retention</h4>
+            <p>Unlimited backups are the default. Backups exclude credentials, configuration, and dependencies; a restore makes a safety backup first.</p>
+            <div class="phase3-settings-grid">
+              <label>Backups to retain <select id="phase3BackupLimit"><option value="0">Unlimited (default)</option><option value="500">500</option><option value="250">250</option><option value="100">100</option><option value="50">50</option><option value="25">25</option><option value="10">10</option></select></label>
+            </div>
+          </div>
+          <details class="agentic-wizard-details" id="phase3RuntimeAdvanced">
+            <summary>Optional build, test &amp; executable commands</summary>
+            <div>
+              <p class="agentic-wizard-hint">Leave these blank unless you have specific project commands to run. Commands execute with the project's existing safeguards.</p>
+              <div class="phase3-settings-grid">
+              <label class="phase3-wide">One-click Build command <input id="phase3BuildCommand" placeholder="go build -o app.exe ." autocomplete="off" /></label>
+              <label class="phase3-wide">One-click Test command <input id="phase3TestCommand" placeholder="go test ./..." autocomplete="off" /></label>
+              <label>Executable inside projectwork <input id="phase3RunExecutable" placeholder="app.exe" autocomplete="off" /></label>
+              <label>Executable arguments <input id="phase3RunArgs" placeholder="--port 8082" autocomplete="off" /></label>
+              </div>
+            </div>
+          </details>
+        </section>
+        <section class="agentic-wizard-step" data-phase3-wizard-step="5" hidden>
+          <h3>Web access &amp; optional notifications</h3>
+          <p class="agentic-wizard-lead">You don't need web hosting or push notifications for most projects. These are independent optional capabilities.</p>
+          <details class="agentic-wizard-details" id="phase3WebAdvanced">
+            <summary>Project web hosting — Off by default</summary>
+            <div>
+              <p class="agentic-wizard-hint">Only configure these fields for a running web project. The proxy creates an authenticated listener on a separate port; network and firewall setup is still your responsibility.</p>
+              <div class="phase3-settings-grid">
+              <label>Project web port (local) <input id="phase3WebPort" type="number" min="0" max="65535" value="0" /></label>
+              <label>Proxy port (separate from AgentGO) <input id="phase3ProxyPort" type="number" min="1024" max="65535" value="8091" /></label>
+              <label class="phase3-wide" style="display:flex;align-items:center;gap:10px"><input id="phase3ProxyEnabled" type="checkbox" style="width:auto"/> Web Project Reverse Proxy: Off by default</label>
+              <label class="phase3-wide">Direct project URL (without proxy) <input id="phase3ExternalURL" placeholder="https://your-project.example" autocomplete="off" /></label>
+              </div>
+            </div>
+          </details>
+          <div class="agentic-wizard-card" style="margin-top:14px">
+            <h4>Project notifications (optional)</h4>
+            <p>Choose which events should notify you, then register a browser device if you want push. Both features default to Off.</p>
+            <button class="work-mode-terminal-config-btn" id="phase5NotificationsOpen" type="button">Configure Notifications</button>
+            <p class="agentic-wizard-help">Opens a separate two-step setup. It has its own Save Notifications button; browser registration requires additional consent.</p>
+          </div>
+        </section>
+        <section class="agentic-wizard-step" data-phase3-wizard-step="6" hidden>
+          <h3>Review &amp; save project settings</h3>
+          <p class="agentic-wizard-lead" id="phase3FirstReview">Check the settings below. Nothing in this main wizard is saved until you select Save Project Settings.</p>
+          <div class="agentic-default-review-info" id="phase3DefaultsSummary" role="status" aria-live="polite"></div>
+          <div class="agentic-wizard-review" id="phase3WizardSummary"></div>
+          <p class="agentic-wizard-hint">Rows highlighted in amber differ from AgentGO's recommended defaults. Builder and Observer model selections are required project choices, not recommended presets.</p>
+          <p class="agentic-wizard-hint">Observer permissions and notification preferences have their own explicit Save controls. Any changes you saved in those separate dialogs are independent of this project-settings save.</p>
+          <p class="agentic-wizard-default">Defaults are generally fine. Web hosting and optional device permissions remain off unless you deliberately enable them.</p>
+        </section>
       </div>
-      </section><section class="agentic-settings-column"><h4 class="phase2-context-title">Project Runtime &amp; Backups</h4>
-      <div class="phase3-settings-grid">
-        <label>Backups to retain <select id="phase3BackupLimit"><option value="0">Unlimited (default)</option><option value="500">500</option><option value="250">250</option><option value="100">100</option><option value="50">50</option><option value="25">25</option><option value="10">10</option></select></label>
-        <label>Observer context <select id="phase3ObserverContext"><option value="automatic">Automatic (32K preferred)</option><option value="16k">16K low resource</option><option value="64k" hidden>64K tested and allowed</option><option value="manual">Set manually</option></select></label>
-        <label id="phase3ObserverManualWrap" hidden>Manual context tokens <input id="phase3ObserverManual" type="number" min="4096" max="262144" value="32768" step="1024"></label>
-        <label class="phase3-wide">Optional one-click Build command (Builder-AI can choose its own) <input id="phase3BuildCommand" placeholder="go build -o app.exe ." autocomplete="off" /></label>
-        <label class="phase3-wide">Optional one-click Test command <input id="phase3TestCommand" placeholder="go test ./..." autocomplete="off" /></label>
-        <label>Executable inside projectwork <input id="phase3RunExecutable" placeholder="app.exe" autocomplete="off" /></label>
-        <label>Executable arguments <input id="phase3RunArgs" placeholder="--port 8082" autocomplete="off" /></label>
-        <label>Project web port (local) <input id="phase3WebPort" type="number" min="0" max="65535" value="0" /></label>
-        <label>Proxy port (separate from AgentGO) <input id="phase3ProxyPort" type="number" min="1024" max="65535" value="8091" /></label>
-        <label class="phase3-wide" style="display:flex;align-items:center;gap:10px"><input id="phase3ProxyEnabled" type="checkbox" style="width:auto"/> Web Project Reverse Proxy: Off by default</label>
-        <label class="phase3-wide">Optional direct project URL (when not proxying) <input id="phase3ExternalURL" placeholder="https://your-project.example" autocomplete="off" /></label>
-      </div>
-      <p class="phase3-setting-note">Web proxy On: AgentGO serves the running web app on a separate port after authentication. Suitable for simple websites; absolute URLs and advanced WebSocket behavior may not work. The port must also be reachable by your tablet.</p>
-      <p class="phase3-setting-note">Backups exclude credentials, configuration, and dependencies such as .git and node_modules. Restore creates a safety backup before replacing source. Programs can have side effects beyond AgentGO's process controls.</p>
-      </section></div><div class="agentic-submenu-buttons">
-      <button class="work-mode-terminal-config-btn" id="phase3ObserverPermissions" type="button">Observer Permissions &amp; Context Tests</button>
-      <button class="work-mode-terminal-config-btn" id="phase5NotificationsOpen" type="button">Project Notifications (Optional)</button></div>
+      <div id="phase3WizardStatus" role="status" aria-live="polite"></div>
       <div class="phase3-setting-note" id="phase3SettingsStatus" aria-live="polite"></div>
-      
     </div>
-<div class="work-mode-terminal-config-actions"><button class="work-mode-terminal-config-btn" id="phase3SettingsCancel" type="button">Close</button><button class="work-mode-terminal-config-btn primary" id="phase3SettingsSave" type="button">Save Project Settings</button></div>
+    <div class="work-mode-terminal-config-actions">
+      <button class="work-mode-terminal-config-btn" id="phase3SettingsCancel" type="button">Close</button>
+      <button class="work-mode-terminal-config-btn" id="phase3WizardBack" type="button" hidden>Previous</button>
+      <button class="work-mode-terminal-config-btn primary" id="phase3WizardNext" type="button">Next →</button>
+      <button class="work-mode-terminal-config-btn primary" id="phase3SettingsSave" type="button" hidden>Save Project Settings</button>
+    </div>
   </div>
 </div>
 <div class="work-mode-terminal-config-modal" hidden id="workModeObserverToolsModal" role="dialog" aria-modal="true" aria-labelledby="workModeObserverToolsTitle">
-<div class="work-mode-terminal-config-card phase2-tools-card">
-<div class="work-mode-terminal-config-head"><div class="work-mode-terminal-config-title" id="workModeObserverToolsTitle">Agentic Mode — Observer Tools & Permissions</div><button class="work-mode-terminal-config-close" id="workModeObserverToolsClose" type="button" aria-label="Close Observer permissions">×</button></div>
-<div class="work-mode-terminal-config-body">
-<p class="work-mode-terminal-config-copy">Permissions are saved per project and enforced by AgentGO. The local Observer can save private notes but cannot modify project source. Running programs can still affect application data. Local-network device access is off by default for AgentGO-controlled HTTP/browser tools. Launched Windows programs may still access the network unless restricted by the host firewall.</p>
-<div class="agentic-settings-columns"><section class="agentic-settings-column"><h4 class="phase2-context-title">Observer Permissions</h4><div class="phase2-permission-grid">
-<label class="phase2-permission-row"><span><strong>Read Project Source</strong><small>Read-only, scoped to selected project</small></span><input type="checkbox" checked disabled /></label>
-<label class="phase2-permission-row"><span><strong>Write Observer Notes</strong><small>Private project reports, not source files</small></span><input type="checkbox" checked disabled /></label>
-<label class="phase2-permission-row"><span><strong>Run Programs & Tests</strong><small>Bounded direct commands in staged workspace</small></span><input data-phase2-permission="runPrograms" type="checkbox" /></label>
-<label class="phase2-permission-row"><span><strong>Desktop Vision</strong><small>Screenshot from host Windows session</small></span><input data-phase2-permission="desktopVision" type="checkbox" /></label>
-<label class="phase2-permission-row"><span><strong>Desktop Control</strong><small>OFF by default. Enabling checks the selected Ollama Observer model for vision support.</small></span><input data-phase2-permission="desktopControl" type="checkbox" /></label>
-<label class="phase2-permission-row"><span><strong>Pause on Questionable Actions</strong><small>Default On. Off stops questionable actions for replanning instead of requesting optional approval. UAC, system changes and timeouts always require human intervention.</small></span><input data-phase2-permission="observerSafetyPause" type="checkbox" /></label>
-<label class="phase2-permission-row"><span><strong>Browser & HTTP Inspection</strong><small>Read public sites, follow approved links</small></span><input data-phase2-permission="browserRead" type="checkbox" /></label>
-<label class="phase2-permission-row"><span><strong>Browser Interaction</strong><small>Form submissions and approved links</small></span><input data-phase2-permission="browserInteract" type="checkbox" /></label>
-<label class="phase2-permission-row"><span><strong>Local Network Devices</strong><small>OFF by default; explicit host approvals required</small></span><input data-phase2-permission="localNetwork" type="checkbox" /></label>
+  <div class="work-mode-terminal-config-card phase2-tools-card">
+    <div class="work-mode-terminal-config-head"><div class="work-mode-terminal-config-title" id="workModeObserverToolsTitle">OBSERVER PERMISSIONS &amp; CONTEXT</div><button class="work-mode-terminal-config-close" id="workModeObserverToolsClose" type="button" aria-label="Close Observer permissions">×</button></div>
+    <div class="work-mode-terminal-config-body" id="phase2WizardBody">
+      <div class="agentic-wizard-progress"><span id="phase2WizardCount">Step 1 of 4</span><span id="phase2WizardName">Project access</span></div>
+      <div class="agentic-wizard-bars" id="phase2WizardBars" aria-hidden="true"><span class="current"></span><span></span><span></span><span></span></div>
+      <section data-phase2-wizard-step="0">
+        <h3 class="agentic-child-heading">Project access &amp; safeguards</h3>
+        <p class="agentic-wizard-lead">AgentGO limits Observer work to the selected project. These defaults are generally safe. Extra execution permissions require deliberate approval.</p>
+        <div class="agentic-wizard-card"><div class="phase2-permission-grid">
+          <label class="phase2-permission-row"><span><strong>Read Project Source</strong><small>Read-only, scoped to selected project</small></span><input type="checkbox" checked disabled /></label>
+          <label class="phase2-permission-row"><span><strong>Write Observer Notes</strong><small>Private project reports; not source files</small></span><input type="checkbox" checked disabled /></label>
+          <label class="phase2-permission-row"><span><strong>Run Programs &amp; Tests</strong><small>Bounded commands in staged workspace; optional</small></span><input data-phase2-permission="runPrograms" type="checkbox" /></label>
+          <label class="phase2-permission-row"><span><strong>Pause on Questionable Actions</strong><small>Recommended On. Mandatory system approvals still apply.</small></span><input data-phase2-permission="observerSafetyPause" type="checkbox" /></label>
+        </div><div class="phase2-context-grid"><label>Maximum Observer tool actions <input id="phase2MaxActions" type="number" min="1" max="50000" value="1000" /></label></div></div>
+      </section>
+      <section data-phase2-wizard-step="1" hidden>
+        <h3 class="agentic-child-heading">Browser &amp; network permissions</h3>
+        <p class="agentic-wizard-lead">Browser inspections and local-network access are optional. Host approvals apply to AgentGO's controlled tools, not arbitrary programs launched on Windows.</p>
+        <div class="agentic-wizard-card"><div class="phase2-permission-grid">
+          <label class="phase2-permission-row"><span><strong>Browser &amp; HTTP Inspection</strong><small>Read public sites; follow approved links</small></span><input data-phase2-permission="browserRead" type="checkbox" /></label>
+          <label class="phase2-permission-row"><span><strong>Browser Interaction</strong><small>Form submissions on approved sites</small></span><input data-phase2-permission="browserInteract" type="checkbox" /></label>
+          <label class="phase2-permission-row"><span><strong>Local Network Devices</strong><small>Off by default; explicit hosts required</small></span><input data-phase2-permission="localNetwork" type="checkbox" /></label>
+        </div><label class="phase2-block-field">Approved hosts (one hostname or IP per line)
+          <textarea id="phase2ApprovedHosts" rows="3" spellcheck="false" placeholder="example.com&#10;192.168.1.50"></textarea>
+        </label></div>
+      </section>
+      <section data-phase2-wizard-step="2" hidden>
+        <h3 class="agentic-child-heading">Windows desktop control</h3>
+        <p class="agentic-wizard-lead">Desktop Vision lets the Observer inspect screenshots. Desktop Control is off by default and requires a vision-capable local model, available Windows desktop, and your explicit authorization.</p>
+        <div class="agentic-wizard-card"><div class="phase2-permission-grid">
+          <label class="phase2-permission-row"><span><strong>Desktop Vision</strong><small>Read screenshots from the host Windows session</small></span><input data-phase2-permission="desktopVision" type="checkbox" /></label>
+          <label class="phase2-permission-row"><span><strong>Desktop Control</strong><small>Send reviewed mouse/keyboard actions; Off by default</small></span><input data-phase2-permission="desktopControl" type="checkbox" /></label>
+        </div><div class="phase2-context-grid"><label>Desktop action hard timeout (minutes) <input id="phase7DesktopTimeout" type="number" min="1" max="180" value="30" /></label></div>
+        <p class="agentic-wizard-hint">UAC and privileged operations require direct user intervention. WAIT does not repeat input. AgentGO verifies consequential actions; host firewall restrictions remain your responsibility.</p>
+        <div class="phase2-context-tests"><button class="work-mode-terminal-config-btn" id="phase7DesktopRefresh" type="button">Desktop Status</button><button class="work-mode-terminal-config-btn" id="phase7DesktopEmergency" type="button">Emergency Stop Desktop Input</button><span id="phase7DesktopStatus" aria-live="polite"></span></div></div>
+      </section>
+      <section data-phase2-wizard-step="3" hidden>
+        <h3 class="agentic-child-heading">Local Observer context &amp; tests</h3>
+        <p class="agentic-wizard-lead">Automatic context is recommended. Test a larger context only when you need it and your hardware has the capacity; tests may take minutes and use significant CPU/RAM.</p>
+        <div class="agentic-wizard-card"><div class="phase2-context-grid">
+          <label>Context mode <select id="phase2ContextMode"><option value="automatic">Automatic — 32K preferred</option><option value="16k">16K — Low Resource</option><option value="64k" hidden>64K — Tested and Available</option><option value="manual">Set Context Manually</option></select></label>
+          <label id="phase2ManualWrap" hidden>Manual context (tokens) <input id="phase2ManualContext" type="number" min="4096" max="262144" step="1024" value="32768" /></label>
+        </div><p class="agentic-wizard-hint" id="phase2ContextStatus">Automatic starts at 16K until 32K is verified. 64K requires a successful local test; manual overrides are possible.</p>
+        <div class="phase2-context-tests"><button class="work-mode-terminal-config-btn" type="button" data-phase2-calibrate="16384">Test 16K</button><button class="work-mode-terminal-config-btn" type="button" data-phase2-calibrate="32768">Test 32K</button><button class="work-mode-terminal-config-btn" type="button" data-phase2-calibrate="65536">Test 64K</button><span id="phase2CalibrationStatus" aria-live="polite"></span></div>
+        <p class="agentic-wizard-help">If you selected a new Observer model in the parent wizard, save the project settings before running this test. Changes in this dialog are saved only with Save Project Permissions.</p></div>
+      </section>
+      <div id="phase2WizardStatus" role="status" aria-live="polite" class="agentic-wizard-validation"></div>
+    </div>
+    <div class="work-mode-terminal-config-actions"><button class="work-mode-terminal-config-btn" type="button" id="workModeObserverToolsCancel">Back to Setup</button><button class="work-mode-terminal-config-btn" type="button" id="phase2WizardBack" hidden>Previous</button><button class="work-mode-terminal-config-btn primary" type="button" id="phase2WizardNext">Next →</button><button class="work-mode-terminal-config-btn primary" type="button" id="workModeObserverToolsSave" hidden>Save Project Permissions</button></div>
+  </div>
 </div>
-<label class="phase2-block-field">Approved hosts (one hostname or IP per line; required for interactive sites or LAN devices)
-<textarea id="phase2ApprovedHosts" rows="3" spellcheck="false" placeholder="example.com&#10;192.168.1.50"></textarea></label>
-</section><section class="agentic-settings-column"><div class="phase2-context-title">Windows Desktop Control — Phases 7–9</div>
-<div class="phase2-context-grid"><label>Desktop action hard timeout (minutes) <input id="phase7DesktopTimeout" type="number" min="1" max="180" value="30" /></label></div>
-<p class="work-mode-terminal-config-copy">Only enabled projects may send mouse/keyboard instructions. AgentGO checks Ollama model capabilities through /api/show before enabling. A secure Windows desktop must be available; UAC requires direct user intervention. Local Observer reviews consequential actions before execution and verifies results afterward. WAIT never repeats input; Continue after a pause requires fresh local observation. Phase 9 supports physical multi-monitor coordinates, region/zoom screenshots, read-only accessibility inspection and window-focus checks. AgentGO stops or replans when the reviewed target is no longer valid.</p>
-<div class="phase2-context-tests"><button class="work-mode-terminal-config-btn" id="phase7DesktopRefresh" type="button">Desktop Status</button><button class="work-mode-terminal-config-btn" id="phase7DesktopEmergency" type="button">Emergency Stop Desktop Input</button><span id="phase7DesktopStatus" aria-live="polite"></span></div>
-<div class="phase2-context-title">Local Observer Context</div>
-<div class="phase2-context-grid">
-<label>Context mode <select id="phase2ContextMode"><option value="automatic">Automatic — 32K preferred</option><option value="16k">16K — Low Resource</option><option value="64k" hidden>64K — Tested and Available</option><option value="manual">Set Context Manually</option></select></label>
-<label id="phase2ManualWrap" hidden>Manual context (tokens) <input id="phase2ManualContext" type="number" min="4096" max="262144" step="1024" value="32768" /></label>
-<label>Maximum Observer tool actions <input id="phase2MaxActions" type="number" min="1" max="50000" value="1000"/></label>
-</div>
-<p class="work-mode-terminal-config-copy" id="phase2ContextStatus">Automatic starts at 16K until 32K is verified. 64K appears only after a successful local-model test; manual overrides remain possible.</p>
-<div class="phase2-context-tests"><button class="work-mode-terminal-config-btn" type="button" data-phase2-calibrate="16384">Test 16K</button><button class="work-mode-terminal-config-btn" type="button" data-phase2-calibrate="32768">Test 32K</button><button class="work-mode-terminal-config-btn" type="button" data-phase2-calibrate="65536">Test 64K</button><span id="phase2CalibrationStatus" aria-live="polite"></span></div>
-</section></div>
-</div>
-<div class="work-mode-terminal-config-actions"><button class="work-mode-terminal-config-btn" type="button" id="workModeObserverToolsCancel">Cancel</button><button class="work-mode-terminal-config-btn primary" type="button" id="workModeObserverToolsSave">Save Project Permissions</button></div></div></div>
 <div class="work-mode-terminal-config-modal" hidden id="workModeAgenticRecoveryModal" role="dialog" aria-modal="true" aria-labelledby="workModeAgenticRecoveryTitle">
 <div class="work-mode-terminal-config-card">
 <div class="work-mode-terminal-config-head"><div class="work-mode-terminal-config-title" id="workModeAgenticRecoveryTitle">Resolve Agentic Work</div></div>
@@ -8263,23 +8712,36 @@ body.deaddrop-popover-open {
 <div aria-hidden="true" class="modal" id="agentGOUpdateModal"><div class="modal-card agentgo-update-card" role="dialog" aria-modal="true" aria-labelledby="agentGOUpdateTitle"><div class="modal-head"><strong id="agentGOUpdateTitle">AgentGO Update</strong><button type="button" class="modal-close-btn" id="agentGOUpdateCloseTop">Close</button></div><div class="agentgo-update-body"><p class="agentgo-update-intro" id="agentGOUpdateMessage">Checking for updates...</p><div class="agentgo-update-choices" id="agentGOUpdateChoices" hidden><div class="agentgo-update-choice"><button type="button" id="agentGOUpdateDownloadBtn">Download</button><small>Download and manually install.</small></div><div class="agentgo-update-choice"><button type="button" id="agentGOUpdateInstallBtn">Download &amp; Update</button><small>Download and automatically update AgentGO. This will stop current sessions and restart AgentGO.</small></div></div><div class="agentgo-update-actions"><button type="button" id="agentGOUpdateCloseBottom">Close</button></div></div></div></div>
 <div class="work-mode-terminal-config-modal" hidden id="phase5NotificationsModal" role="dialog" aria-modal="true" aria-labelledby="phase5NotificationsTitle">
   <div class="work-mode-terminal-config-card phase3-settings-card">
-    <div class="work-mode-terminal-config-head"><div class="work-mode-terminal-config-title" id="phase5NotificationsTitle">Agentic Mode — Project Notifications</div><button class="work-mode-terminal-config-close" type="button" id="phase5NotificationsCloseTop" aria-label="Close notifications">×</button></div>
-    <div class="work-mode-terminal-config-body">
-      <p class="phase3-setting-note">Notifications are optional and configured separately for each project. AgentGO checks push availability only when you register this device. Your VPN remains responsible for reaching AgentGO remotely.</p>
-      <label class="phase5-check"><input id="phase5NotificationsEnabled" type="checkbox"/> Enable notifications for this project</label>
-      <div class="phase5-prefs">
-        <label class="phase5-check"><input type="checkbox" id="phase5EventCompleted"/> Task completed</label>
-        <label class="phase5-check"><input type="checkbox" id="phase5EventInput"/> Input or approval required</label>
-        <label class="phase5-check"><input type="checkbox" id="phase5EventErrors"/> Errors and interruptions</label>
-        <label class="phase5-check"><input type="checkbox" id="phase5EventBudget"/> Spending checkpoint reached</label>
-        <label class="phase5-check"><input type="checkbox" id="phase5EventResource"/> Resource pause</label>
-      </div>
-      <div class="phase5-notification-actions"><button class="work-mode-terminal-config-btn" type="button" id="phase5RegisterDevice">Enable Push on This Device</button><button class="work-mode-terminal-config-btn" type="button" id="phase5TestDevice">Send Test Notification</button></div>
-      <div id="phase5RegisteredDevices" class="phase5-device-list" aria-label="Registered devices"></div>
+    <div class="work-mode-terminal-config-head"><div class="work-mode-terminal-config-title" id="phase5NotificationsTitle">PROJECT NOTIFICATIONS</div><button class="work-mode-terminal-config-close" type="button" id="phase5NotificationsCloseTop" aria-label="Close notifications">×</button></div>
+    <div class="work-mode-terminal-config-body" id="phase5WizardBody">
+      <div class="agentic-wizard-progress"><span id="phase5WizardCount">Step 1 of 2</span><span id="phase5WizardName">Notification preferences</span></div>
+      <div class="agentic-wizard-bars" id="phase5WizardBars" aria-hidden="true"><span class="current"></span><span></span></div>
+      <section data-phase5-wizard-step="0">
+        <h3 class="agentic-child-heading">Choose notification events</h3>
+        <p class="agentic-wizard-lead">Notifications are optional and per project. Leave them off if you don't want your browser or tablet to receive notices.</p>
+        <div class="agentic-wizard-card">
+          <label class="phase5-check"><input id="phase5NotificationsEnabled" type="checkbox"/> Enable notifications for this project</label>
+          <div class="phase5-prefs">
+            <label class="phase5-check"><input type="checkbox" id="phase5EventCompleted"/> Task completed</label>
+            <label class="phase5-check"><input type="checkbox" id="phase5EventInput"/> Input or approval required</label>
+            <label class="phase5-check"><input type="checkbox" id="phase5EventErrors"/> Errors and interruptions</label>
+            <label class="phase5-check"><input type="checkbox" id="phase5EventBudget"/> Spending checkpoint reached</label>
+            <label class="phase5-check"><input type="checkbox" id="phase5EventResource"/> Resource pause</label>
+          </div>
+        </div>
+      </section>
+      <section data-phase5-wizard-step="1" hidden>
+        <h3 class="agentic-child-heading">Devices &amp; browser push</h3>
+        <p class="agentic-wizard-lead">Registering a device is optional and requests browser permission. HTTPS with a certificate trusted by your browser is required. Your VPN controls remote access.</p>
+        <div class="agentic-wizard-card">
+          <div class="phase5-notification-actions"><button class="work-mode-terminal-config-btn" type="button" id="phase5RegisterDevice">Enable Push on This Device</button><button class="work-mode-terminal-config-btn" type="button" id="phase5TestDevice">Send Test Notification</button></div>
+          <div id="phase5RegisteredDevices" class="phase5-device-list" aria-label="Registered devices"></div>
+          <p class="agentic-wizard-help">Registering or removing a device takes effect immediately with your explicit browser consent; Save Notifications saves ordinary preferences.</p>
+        </div>
+      </section>
       <div id="phase5NotificationsStatus" class="phase3-setting-note" aria-live="polite"></div>
-      
     </div>
-<div class="work-mode-terminal-config-actions"><button class="work-mode-terminal-config-btn" type="button" id="phase5NotificationsClose">Close</button><button class="work-mode-terminal-config-btn primary" type="button" id="phase5NotificationsSave">Save Notifications</button></div>
+    <div class="work-mode-terminal-config-actions"><button class="work-mode-terminal-config-btn" type="button" id="phase5NotificationsClose">Back to Setup</button><button class="work-mode-terminal-config-btn" type="button" id="phase5WizardBack" hidden>Previous</button><button class="work-mode-terminal-config-btn primary" type="button" id="phase5WizardNext">Next →</button><button class="work-mode-terminal-config-btn primary" type="button" id="phase5NotificationsSave" hidden>Save Notifications</button></div>
   </div>
 </div>
 <div class="work-mode-terminal-config-modal" hidden id="phase5CertificateModal" role="dialog" aria-modal="true" aria-labelledby="phase5CertificateTitle">
@@ -8605,7 +9067,7 @@ function buildWorkModeLockSnapshot(){
     observerSessionObserverId:String(tab.observerSessionObserverId||''),observerMaxPasses:clampWorkModeObserverMaxPasses(tab.observerMaxPasses),
     scrollTop:Number(tab.scrollTop)||0,statusText:String(tab.statusText||''),
     pendingRequestId:String(tab.lockPendingRequestId||''),pendingModelId:String(tab.lockPendingModelId||''),pendingModelLabel:String(tab.lockPendingModelLabel||''),
-    wasSending:!!tab.sending,agenticTaskId:String(tab.agenticTaskId||''),persistentLastReply:String(tab.persistentLastReply||''),persistentLastReplyKey:String(tab.persistentLastReplyKey||'')
+    wasSending:!!tab.sending,agenticTaskId:String(tab.agenticTaskId||''),persistentLastReply:String(tab.persistentLastReply||''),persistentLastReplyKey:String(tab.persistentLastReplyKey||''),persistentCMMsessionId:String(tab.persistentCMMsessionId||'')
   }));
   return {tabs,activeTabId:workModeActiveTabId,nextTabNumber:workModeNextTabNumber,open:workModeOpen,threeDMode:workMode3DEnabled,
     openedFiles:workModeOpenedFiles.filter(x=>lockedWorkModePath(x.path)).map(x=>({path:x.path,name:x.name,kind:x.kind})),
@@ -8652,7 +9114,7 @@ function scheduleWorkModeLockSave(){
 async function restartAgentGOSession(){
   if(!agentGOSessionClaimState.ready||agentGOSessionClaimState.stale||document.visibilityState!=='visible')return;
   if(isAnyWorkModeTabSending()){showToast('Wait for the current request or stop it before restarting.','warning',4500);return;}
-  if(!await openConfirmModal({title:'Restart Session?',message:'Clear all saved session conversations, drafts, temporary attachments and whiteboards? Project files, durable memory and model settings remain unchanged. Stop any active Agentic task first.',confirmLabel:'Restart Session',cancelLabel:'Cancel',destructive:true,elevated:true}))return;
+  if(!await openConfirmModal({title:'Restart Session?',message:'Clear all saved session conversations, drafts, temporary attachments and whiteboards? Project files, durable memory and model settings remain unchanged. Agentic setup must be reviewed and saved again in the new session. Stop any active Agentic task first.',confirmLabel:'Restart Session',cancelLabel:'Cancel',destructive:true,elevated:true}))return;
   if(document.visibilityState!=='visible'||agentGOSessionClaimState.stale)return;
   const owner=workModeLock;
   if(owner.busy)return;
@@ -8665,6 +9127,8 @@ async function restartAgentGOSession(){
     if(!data?.sessionId)throw new Error('AgentGO did not confirm the new session.');
     restarting=true;agentGOSessionClaimState.ready=false;setAgentGOActiveSessionId(data.sessionId);
     try{sessionStorage.removeItem(AGENTGO_RECOVERED_DRAFTS_KEY);}catch(_){}
+    phase3WizardClearAllDrafts();
+    phase3WizardClearAllSessionReviews();
     // A full reload discards local UI state only after the host commits reset.
     location.reload();
   }catch(err){showToast(err.message||'Could not restart the session.','warning',5500);}
@@ -8743,7 +9207,7 @@ async function loadWorkModeLockForProject({autoOpen=true}={}){
         selectedFiles:new Set((raw.selectedFiles||[]).map(p=>lockedWorkModePath(p,project)).filter(Boolean)),
         observerReviewEnabled:!!raw.observerReviewEnabled,observerSessionObserverId:String(raw.observerSessionObserverId||''),observerMaxPasses:clampWorkModeObserverMaxPasses(raw.observerMaxPasses),
         scrollTop:Number(raw.scrollTop)||0,statusText:String(raw.statusText||''),activeFile:null,
-        agenticTaskId:String(raw.agenticTaskId||''),persistentLastReply:String(raw.persistentLastReply||''),persistentLastReplyKey:String(raw.persistentLastReplyKey||''),
+        agenticTaskId:String(raw.agenticTaskId||''),persistentLastReply:String(raw.persistentLastReply||''),persistentLastReplyKey:String(raw.persistentLastReplyKey||''),persistentCMMsessionId:String(raw.persistentCMMsessionId||''),
         lockPendingRequestId:String(raw.pendingRequestId||''),lockPendingModelId:String(raw.pendingModelId||''),lockPendingModelLabel:String(raw.pendingModelLabel||''),lockRecovering:!!raw.pendingRequestId,sending:!!raw.pendingRequestId});
       const filePath=lockedWorkModePath(raw.activeFilePath,project);
       if(filePath){try{const file=await api('/api/file?path='+encodeURIComponent(filePath),{timeoutMs:10000});if(file&&Number(file.sizeBytes||0)<=WORK_MODE_LARGE_FILE_OPEN_BYTES)tab.activeFile={path:filePath,content:file.content||'',kind:file.previewKind||(file.isText?'text':'file'),isText:!!file.isText,imageDataUrl:file.imageDataUrl||'',blobUrl:file.blobUrl||buildWorkspaceBlobUrl(filePath),contentType:file.contentType||'',sizeBytes:Number(file.sizeBytes||0)};}catch(_){}}
@@ -20704,13 +21168,43 @@ async function loadWorkModeTerminalInfo() {
     });
   }
 }
+function renderWorkModeTerminalSpeechButton() {
+  const btn = document.getElementById('workModeTerminalSpeechBtn');
+  if (!btn) return;
+  const on = !!agentGOTTSEnabled;
+  btn.classList.toggle('is-muted', !on);
+  btn.classList.toggle('is-on', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const label = on ? 'Disable speech and unload Kokoro (if installed)' : 'Enable speech and load Kokoro (if installed)';
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  btn.innerHTML = on
+    ? '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z" stroke-linejoin="round"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12" stroke-linecap="round"/></svg>'
+    : '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z" stroke-linejoin="round"/><path d="m17 9 5 6m0-6-5 6" stroke-linecap="round"/></svg>';
+}
+async function toggleWorkModeTerminalSpeech() {
+  const btn = document.getElementById('workModeTerminalSpeechBtn');
+  if (btn?.disabled) return;
+  if (btn) btn.disabled = true;
+  const enabling = !agentGOTTSEnabled;
+  try {
+    await saveAgentGOTTSConfig({ tts_enabled: enabling }, {
+      message: enabling ? 'Speech enabled. Installed Kokoro will load when available.' : 'Speech disabled. Kokoro will remain unloaded until re-enabled.'
+    });
+  } finally {
+    if (btn) btn.disabled = false;
+    renderWorkModeTerminalSpeechButton();
+  }
+}
 function renderWorkModeTerminalUI() {
+  window.AgentGOCMM?.render();
   const panel = document.getElementById('workModeTerminalPanel');
   const icon = document.getElementById('workModeTerminalBtn');
   const owner = getWorkModeTerminalOwnerTab();
   const terminalActive = !!owner;
   const ownerIsActive = !!owner && owner.id === workModeActiveTabId;
   if (panel) panel.hidden = !workModeTerminalPanelOpen;
+  if(!workModeTerminalPanelOpen){const stop=document.getElementById('phase7DesktopQuickStop');if(stop)stop.hidden=true;}
   if (icon) {
     icon.classList.toggle('is-terminal-open', workModeTerminalPanelOpen);
     icon.setAttribute('aria-pressed', workModeTerminalPanelOpen ? 'true' : 'false');
@@ -20720,7 +21214,7 @@ function renderWorkModeTerminalUI() {
   if (ownerLabel) ownerLabel.textContent = owner ? `Terminal access: ${owner.title || 'New Chat'}` : 'Terminal access is off';
   document.querySelectorAll('[data-terminal-mode]').forEach(btn => {
     btn.classList.toggle('is-selected', btn.getAttribute('data-terminal-mode') === workModeTerminalMode);
-    btn.disabled = terminalActive || btn.getAttribute('data-terminal-mode') === 'full';
+    btn.disabled = terminalActive || !!(persistentAgenticSession?.project === activeProject && persistentAgenticNeedsAttention(persistentAgenticSession));
   });
   const maxWrap = document.getElementById('workModeTerminalMaxWrap');
   const maxInput = document.getElementById('workModeTerminalMaxRuns');
@@ -20732,12 +21226,14 @@ function renderWorkModeTerminalUI() {
   }
   const toggle = document.getElementById('workModeTerminalToggleBtn');
   if (toggle) {
+    const ownedByOtherTab = terminalActive && !ownerIsActive;
     toggle.classList.toggle('is-on', ownerIsActive);
-    toggle.textContent = ownerIsActive ? 'On' : 'Off';
+    toggle.textContent = ownerIsActive ? 'End Terminal Session' : (ownedByOtherTab ? 'Terminal Active in Another Tab' : 'Enable Terminal Access');
+    toggle.title = ownerIsActive ? 'End terminal access for this conversation; staged work is preserved' : (ownedByOtherTab ? 'Switch to the owning conversation to end Terminal Access' : 'Authorize terminal access for the selected Agentic mode');
     toggle.setAttribute('aria-pressed', ownerIsActive ? 'true' : 'false');
     // Backend-owned Agentic work is controlled through Pause/Resume/Stop, not
-    // the legacy browser terminal toggle.
-    toggle.disabled = !!(persistentAgenticSession?.project === activeProject && persistentAgenticNeedsAttention(persistentAgenticSession));
+    // the legacy browser terminal toggle. Another tab cannot take over ownership.
+    toggle.disabled = ownedByOtherTab || !!(persistentAgenticSession?.project === activeProject && persistentAgenticNeedsAttention(persistentAgenticSession));
   }
   const blocked = document.getElementById('workModeTerminalBlockedNote');
   if (blocked) {
@@ -20752,6 +21248,8 @@ function renderWorkModeTerminalUI() {
   // handlers remain blocked while this backend task is active.
   if (safety) safety.hidden = !!workModeTerminalSafetyAccepted || !!(persistentAgenticSession?.project === activeProject && persistentAgenticNeedsAttention(persistentAgenticSession));
   renderWorkModeTerminalCapturePermission();
+  renderWorkModeTerminalSpeechButton();
+  document.getElementById('workModeTerminalFullNotice')?.classList.toggle('is-visible', workModeTerminalMode === 'full');
   renderWorkModeManualApproval();
   renderWorkModeAgenticWorkspaceReview();
   renderWorkModeAgenticTokenUsage();
@@ -20770,9 +21268,9 @@ function toggleWorkModeTerminalPanel(force) {
     }
   }
   renderWorkModeTerminalUI();
-  if (open) { refreshPhase3Runtime().catch(()=>{}); requirePhase3ProjectReview().catch(()=>{}); }
+  if (open) { window.AgentGOCMM?.refresh({ silent:true }).catch(()=>{}); refreshPhase3Runtime().catch(()=>{}); refreshPhase7DesktopStatus().catch(()=>{}); requirePhase3ProjectReview().catch(()=>{}); }
 }
-function selectWorkModeTerminalMode(mode) {
+async function selectWorkModeTerminalMode(mode) {
   if (persistentAgenticSession?.project === activeProject && persistentAgenticNeedsAttention(persistentAgenticSession)) {
     return showToast('Pause or stop the backend Agentic task before changing terminal settings.', 'warning', 3600);
   }
@@ -20782,7 +21280,18 @@ function selectWorkModeTerminalMode(mode) {
   if (owner?.agenticTaskId && owner.agenticWorkspace && !owner.agenticWorkspace.resolved && normalized !== workModeTerminalMode) {
     return showToast('The terminal mode cannot change while this staged task exists. Finish, merge, reject, or discard it first.', 'warning', 3800);
   }
-  if (isWorkModeTerminalAccessActive()) return showToast('Turn terminal access Off before changing modes.', 'warning', 3200);
+  if (isWorkModeTerminalAccessActive()) return showToast('End Terminal Session before changing modes.', 'warning', 3200);
+  if (normalized === 'full' && workModeTerminalMode !== 'full') {
+    const approved = await openConfirmModal({
+      title:'Enable Full Automatic Mode?',
+      message:'Full Mode automatically executes eligible project commands and continues Builder requests up to the configured Maximum Runs. Ordinary commands may run without per-command approval; executable code may access beyond the staged workspace. System-level privileged operations still require separate approval. Use a restricted VM when possible, verify the Maximum Runs limit, and keep Emergency Stop available.',
+      confirmLabel:'Choose Full Mode',cancelLabel:'Keep current mode',destructive:false,elevated:true
+    });
+    if (!approved) return;
+    if (getWorkModeTerminalOwnerTab() || (persistentAgenticSession?.project === activeProject && persistentAgenticNeedsAttention(persistentAgenticSession))) {
+      return showToast('Agentic activity changed while the warning was open. Stop the task before changing modes.', 'warning', 4000);
+    }
+  }
   workModeTerminalMode = normalized;
   renderWorkModeTerminalUI();
 }
@@ -20815,13 +21324,22 @@ async function toggleWorkModeTerminalAccess() {
   }
   const owner = getWorkModeTerminalOwnerTab();
   if (owner) {
-    if (owner.id !== workModeActiveTabId) return showToast('Terminal is already active in the yellow conversation tab. Only one tab can control Terminal at a time.', 'warning', 3600);
-    await interruptWorkModeAgenticTask(owner, 'Terminal access was turned Off before the staged task was fully resolved.');
+    if (owner.id !== workModeActiveTabId) return showToast('Terminal is already active in another conversation tab. Only one tab can control Terminal at a time.', 'warning', 3600);
+    if (owner.agenticTaskId && owner.agenticWorkspace && !owner.agenticWorkspace.resolved) {
+      const confirmed = await openConfirmModal({
+        title:'End Terminal Session?',
+        message:'This task still has unfinished staged work. Ending terminal access will interrupt unfinished execution but preserve staged changes for later review. Do you want to continue?',
+        confirmLabel:'End Terminal Session',cancelLabel:'Keep Session',destructive:true
+      });
+      if (!confirmed) return;
+      if (getWorkModeTerminalOwnerTab()?.id !== owner.id) return showToast('The active Terminal session changed. Nothing was ended.', 'warning');
+    }
+    await interruptWorkModeAgenticTask(owner, 'Terminal access was ended before the staged task was fully resolved.');
     appendWorkModeTerminalLine('agentgo', `AgentGO → Terminal access turned Off for ${owner.title || 'New Chat'}. The staged workspace was preserved.`);
     stopWorkModeAgenticAuditPolling();
     workModeTerminalOwnerTabId = '';
     releaseWorkModeAgenticCaptureSource();
-    resetWorkModeTerminalSafetyAcknowledgement();
+    // Keep the safety acknowledgment for this Work Mode session.
     renderWorkModeTerminalUI();
     updateWorkModeBuilderLabel();
     updateWorkModeObserverControls({ render: false });
@@ -20859,9 +21377,10 @@ async function toggleWorkModeTerminalAccess() {
     ? `Full terminal access enabled with Maximum Runs ${workModeTerminalMaxRuns}.`
     : (workModeTerminalMode === 'semi' ? 'Semi terminal access enabled. Authorized commands can run automatically.' : 'Manual terminal access enabled. Every command requires approval.');
   showToast(enabledToast, 'warning', 3600);
-  await offerWorkModeAgenticSpeechSaving();
+  // Speech is managed independently with the Terminal speaker control.
 }
 function resetWorkModeTerminalSession({ resetSafety = false } = {}) {
+  window.AgentGOCMM?.reset();
   stopWorkModeAgenticAuditPolling();
   workModeTerminalOwnerTabId = '';
   workModeTerminalPanelOpen = false;
@@ -21046,6 +21565,7 @@ function isWorkModeReplySpeechSupported() {
   return isAgentGOTTSSupported();
 }
 function updateWorkModeSpeechUI() {
+  renderWorkModeTerminalSpeechButton();
   const micBtn = document.getElementById('workModeMicBtn');
   if (micBtn) {
     const mode = ['dictation', 'handsfree'].includes(workModeSpeechMode) ? workModeSpeechMode : 'off';
@@ -24756,8 +25276,11 @@ function describeWorkModeSessionState(state) {
   return `${mode} state: ${normalized.status || 'ready'}${passText}${ownerText}.`;
 }
 async function postWorkModeSessionState(action, prompt = '', tabId = workModeActiveTabId) {
+  const requestProject = activeProject;
+  const requestLease = agentGOActiveSessionId;
   const payload = {
     action,
+    project: requestProject,
     workerModelId: getActiveBuilderModelId(),
     observerModelId: getActiveObserverModelId(),
     observerReview: isWorkModeObserverReviewActive(),
@@ -24765,6 +25288,7 @@ async function postWorkModeSessionState(action, prompt = '', tabId = workModeAct
     prompt: String(prompt || '')
   };
   const data = await api('/api/work-mode/session', { method: 'POST', body: JSON.stringify(payload) });
+  if (requestProject !== activeProject || requestLease !== agentGOActiveSessionId) throw new Error('The active session changed. Reopen Work Mode before continuing.');
   runWithWorkModeTab(tabId, () => applyWorkModeObserverSessionState(data.state || null));
   return data;
 }
@@ -26058,9 +26582,12 @@ async function editWorkModeUserMessage(index) {
 }
 
 async function resetWorkModeCurrentSession() {
+  const resetProject = activeProject;
+  const resetLease = agentGOActiveSessionId;
   if (workModeSending) return showToast('Wait for the current Work Mode request to finish or use Emergency Stop first.', 'warning', 3400);
-  const confirmed = await openConfirmModal({ title: 'Reset Work Session?', message: 'Do you want to reset this work session? This clears the chat area, reapplies your AgentGO Memory Default, and clears temporary attachments. It keeps your active project and selected AI workers.', confirmLabel: 'Reset Session', destructive: true });
+  const confirmed = await openConfirmModal({ title: 'Reset Work Session?', message: 'Do you want to reset this work session? This clears the chat area, reapplies your AgentGO Memory Default, and clears temporary attachments. It keeps your active project and selected AI workers. Agentic setup must be reviewed and saved again before using Terminal Access.', confirmLabel: 'Reset Session', destructive: true });
   if (!confirmed) return;
+  if (resetProject !== activeProject || resetLease !== agentGOActiveSessionId) throw new Error('The active session changed. Start Reset Work Session again.');
   stopWorkModeSpeechInput();
   stopWorkModeReplySpeech({ silent: true });
   stopWorkModeObserverSessionPolling();
@@ -26072,7 +26599,12 @@ async function resetWorkModeCurrentSession() {
   closeWorkModeMemoryMenu();
   const terminalTab = getWorkModeTerminalOwnerTab();
   if (terminalTab) await interruptWorkModeAgenticTask(terminalTab, 'The Work Mode session was reset before the staged task was fully resolved.');
+  if (resetProject !== activeProject || resetLease !== agentGOActiveSessionId) throw new Error('The active session changed. Start Reset Work Session again.');
+  // Clear server-owned CMM consent before clearing the local chat. A failed reset must stay visible.
+  if (activeProject) await postWorkModeSessionState('clear');
   resetWorkModeTerminalSession({ resetSafety: true });
+  phase3WizardClearAllDrafts();
+  phase3WizardClearAllSessionReviews();
   workModeMessages = [];
   workModeReviewMessages = [];
   workModeTemporaryAttachments = [];
@@ -26090,6 +26622,7 @@ async function resetWorkModeCurrentSession() {
     resettingTab.memoryName = '';
     resettingTab.memoryFreshPending = false;
     await applyWorkModeMemoryDefaultToTab(resettingTab);
+    if (resetProject !== activeProject || resetLease !== agentGOActiveSessionId || getWorkModeTab() !== resettingTab) return;
     workModeSettings = cloneWorkModeSettings(resettingTab.settings);
     workModeMemoryContent = String(resettingTab.memoryContent || '');
     workModeMemoryName = String(resettingTab.memoryName || '');
@@ -26111,11 +26644,6 @@ async function resetWorkModeCurrentSession() {
   updateWorkModeObserverControls({ render: false });
   updateWorkModeSettingsStatus();
   saveActiveWorkModeTabState();
-  try {
-    if (activeProject) await postWorkModeSessionState('clear');
-  } catch (err) {
-    console.warn('Could not clear Work Mode server session state:', err);
-  }
   showToast('Work session reset.', 'success', 2200);
   requestAnimationFrame(updateWorkModeScrollButton);
 }
@@ -28123,6 +28651,7 @@ async function sendWorkModePrompt(options = {}) {
   try{const status=await api('/api/session/active',{timeoutMs:10000});if(!status?.match){noteAgentGOSessionConflict('session_mismatch');return;}}
   catch(err){if(err?.status===401||err?.status===423)noteAgentGOSessionConflict('authentication_required');else showToast('Could not verify the active session. Your prompt has not been sent.','warning',4200);return;}
   const agenticModeSelected = workModeTerminalOwnerTabId===workModeActiveTabId;
+  if (agenticModeSelected && window.AgentGOCMM && !await window.AgentGOCMM.allowProjectTask()) return;
   const builderCount = activeBuilderCount();
   if (!agenticModeSelected && builderCount !== 1) return showToast('Work Mode requires exactly one active Builder AI.', 'warning', 3400);
   let modelId = getActiveBuilderModelId();
@@ -28337,6 +28866,7 @@ async function sendWorkModePrompt(options = {}) {
     });
     if (agenticActive) {
       persistentAgenticSession=data.session;
+      sendingTab.persistentCMMsessionId=data.session?.computerManagement?String(data.session.sessionId||''):'';
       persistentAgenticLastRevision='';
       updatePersistentAgenticBanner();
       startWorkModeAgenticAuditPolling(sendingTab);
@@ -28548,8 +29078,9 @@ async function pollPersistentAgenticSession(options={}) {
     persistentAgenticSession=state;
     updatePersistentAgenticBanner();
     if(state.project!==activeProject || !workModeOpen) return;
-    const tab=(state.taskId&&workModeTabs.find(t=>t.agenticTaskId===state.taskId))||getWorkModeTab();
+    const tab=state.computerManagement?(workModeTabs.find(t=>t.persistentCMMsessionId===state.sessionId)||getWorkModeTerminalOwnerTab()||getWorkModeTab()):((state.taskId&&workModeTabs.find(t=>t.agenticTaskId===state.taskId))||getWorkModeTab());
     if(!tab) return;
+    if(state.computerManagement) { tab.persistentCMMsessionId=String(state.sessionId||''); workModeTerminalOwnerTabId=tab.id; }
     if((!workModeTerminalOwnerTabId||persistentAgenticLastRevision.split(':')[0] !== state.sessionId) && persistentAgenticNeedsAttention(state)) {
       workModeTerminalPanelOpen = true;
       loadWorkModeTerminalInfo().catch(() => {});
@@ -28617,7 +29148,7 @@ async function persistentAgenticControl(action) {
     prompt=String(input?.value || '').trim();
     if(!prompt) return showToast('Review the saved work, then enter an instruction to continue. Nothing is repeated automatically.','warning',6000);
   } else {
-    const accepted=await openConfirmModal({title:action==='stop'?'Stop Agentic Task?':'Pause Agentic Task?',message:'Interrupt the current Agentic operation? Partial staged work remains available for review.',confirmLabel:action==='stop'?'Stop Task':'Pause Task',destructive:action==='stop'});
+    const accepted=await openConfirmModal({title:action==='stop'?'Stop Agentic Task?':'Pause Agentic Task?',message:state.computerManagement?'Interrupt the current Computer Management operation? Completed direct file changes remain on the host; review Recent Activity and backups.':'Interrupt the current Agentic operation? Partial staged work remains available for review.',confirmLabel:action==='stop'?'Stop Task':'Pause Task',destructive:action==='stop'});
     if(!accepted) return;
   }
   try {
@@ -28649,6 +29180,7 @@ async function openWorkModeOverlay() {
   queueMicrotask(() => checkWorkModeAgenticRecovery());
 }
 function hideWorkModeOverlay() {
+  window.AgentGOCMM?.close();
   updateWorkModeCancelRequest(null);
   const overlay = document.getElementById('workModeOverlay');
   if (!overlay) return;
@@ -28677,6 +29209,7 @@ function hideWorkModeOverlay() {
   scheduleWorkModeLockSave();
 }
 function resetWorkModeState() {
+  window.AgentGOCMM?.reset();
   updateWorkModeCancelRequest(null);
   resetWorkModeLockClient();
   if (document.getElementById('workModeURLReviewModal')?.classList.contains('open')) cancelWorkModeURLReview();
@@ -31257,13 +31790,15 @@ const workModeTerminalCloseBtn = document.getElementById('workModeTerminalCloseB
 if (workModeTerminalCloseBtn) workModeTerminalCloseBtn.addEventListener('click', () => toggleWorkModeTerminalPanel(false));
 const workModeTerminalTokenUsage = document.getElementById('workModeTerminalTokenUsage');
 if (workModeTerminalTokenUsage) workModeTerminalTokenUsage.addEventListener('click', showWorkModeAgenticTokenUsageDetails);
-document.querySelectorAll('[data-terminal-mode]').forEach(btn => btn.addEventListener('click', () => selectWorkModeTerminalMode(btn.getAttribute('data-terminal-mode'))));
+document.querySelectorAll('[data-terminal-mode]').forEach(btn => btn.addEventListener('click', () => selectWorkModeTerminalMode(btn.getAttribute('data-terminal-mode')).catch(err => showToast(err.message || 'Could not select terminal mode.', 'warning'))));
 const workModeTerminalMaxRunsInput = document.getElementById('workModeTerminalMaxRuns');
 if (workModeTerminalMaxRunsInput) workModeTerminalMaxRunsInput.addEventListener('input', () => {
   if (workModeTerminalMode !== 'full' || isWorkModeTerminalAccessActive()) return;
   const raw = Number(workModeTerminalMaxRunsInput.value);
   if (Number.isInteger(raw) && raw > 0) workModeTerminalMaxRuns = raw;
 });
+const workModeTerminalSpeechBtn = document.getElementById('workModeTerminalSpeechBtn');
+if (workModeTerminalSpeechBtn) workModeTerminalSpeechBtn.addEventListener('click', () => toggleWorkModeTerminalSpeech().catch(() => {}));
 const workModeTerminalToggleBtn = document.getElementById('workModeTerminalToggleBtn');
 if (workModeTerminalToggleBtn) workModeTerminalToggleBtn.addEventListener('click', toggleWorkModeTerminalAccess);
 const workModeManualApproval = document.getElementById('workModeManualApproval');
@@ -32382,6 +32917,27 @@ setInterval(() => {
 // Agentic Phase 2 settings. No controls execute tools or change code; only policy changes.
 const phase2ToolsModal = document.getElementById('workModeObserverToolsModal');
 let phase2SavedSettings = null;
+let phase2WizardStep=0;
+const phase2WizardNames=['Project access','Browser & network','Desktop access','Context tests'];
+function phase2WizardShowStep(step){
+  phase2WizardStep=Math.max(0,Math.min(3,Number(step)||0));
+  for(const section of document.querySelectorAll('[data-phase2-wizard-step]'))section.hidden=Number(section.dataset.phase2WizardStep)!==phase2WizardStep;
+  const count=document.getElementById('phase2WizardCount'),name=document.getElementById('phase2WizardName');
+  if(count)count.textContent='Step '+(phase2WizardStep+1)+' of 4';if(name)name.textContent=phase2WizardNames[phase2WizardStep];
+  const bars=document.getElementById('phase2WizardBars');if(bars)Array.from(bars.children).forEach((bar,i)=>bar.className=i<phase2WizardStep?'complete':(i===phase2WizardStep?'current':''));
+  document.getElementById('phase2WizardBack').hidden=phase2WizardStep===0;
+  document.getElementById('phase2WizardNext').hidden=phase2WizardStep===3;
+  document.getElementById('workModeObserverToolsSave').hidden=phase2WizardStep!==3;
+  const status=document.getElementById('phase2WizardStatus');if(status)status.textContent='';
+  const body=document.getElementById('phase2WizardBody');if(body)body.scrollTop=0;
+}
+function phase2WizardNext(){
+  const msg=document.getElementById('phase2WizardStatus');
+  const max=Number(document.getElementById('phase2MaxActions')?.value);
+  if(phase2WizardStep===0&&(!Number.isInteger(max)||max<1||max>50000)){if(msg)msg.textContent='Maximum Observer tool actions must be between 1 and 50,000.';return;}
+  if(phase2WizardStep===2){const timeout=Number(document.getElementById('phase7DesktopTimeout')?.value);if(!Number.isInteger(timeout)||timeout<1||timeout>180){if(msg)msg.textContent='Desktop timeout must be between 1 and 180 minutes.';return;}}
+  if(phase2WizardStep<3)phase2WizardShowStep(phase2WizardStep+1);
+}
 function closePhase2Settings() { if (phase2ToolsModal) phase2ToolsModal.hidden = true; returnAgenticPopup('observer'); }
 let agenticPopupReturn = null;
 function enterAgenticChild(child, buttonID) {
@@ -32439,7 +32995,7 @@ async function openPhase2Settings(fromParent=false) {
     renderPhase2Settings(settings);
     if(fromParent===true)enterAgenticChild('observer','phase3ObserverPermissions');
     document.getElementById('workModeObserverToolsCancel').textContent=agenticPopupReturn?.child==='observer'?'Back':'Cancel';
-    modal.hidden = false;
+    modal.hidden = false;phase2WizardShowStep(0);
   } catch(err) { showToast('Could not open Observer settings: ' + (err.message || err), 'warning', 4500); }
 }
 async function savePhase2Settings() {
@@ -32467,7 +33023,7 @@ async function savePhase2Settings() {
     if(agenticPopupReturn?.child==='observer'&&agenticPopupReturn.project===activeProject&&agenticPopupReturn.observerID===phase4ProjectSettings?.observerModelId){
       const selected=document.getElementById('phase3ObserverContext'),manual=document.getElementById('phase3ObserverManual');
       const old=phase4ProjectSettings.observerContexts?.[agenticPopupReturn.observerID]||{mode:'automatic',tokens:32768};
-      if(selected.value===old.mode&&Number(manual.value)===(old.tokens||32768)&&(settings.contextMode!==before?.contextMode||settings.manualContext!==before?.manualContext)){
+      if(selected.value===phase3ContextChoice(old.mode,old.tokens)&&Number(manual.value)===(old.tokens||32768)&&(settings.contextMode!==before?.contextMode||settings.manualContext!==before?.manualContext)){
         phase4ProjectSettings.observerContexts[agenticPopupReturn.observerID]={mode:settings.contextMode,tokens:settings.manualContext};
         phase3ObserverSettings=settings;phase4RenderObserverContext();
       }
@@ -32478,6 +33034,10 @@ async function savePhase2Settings() {
   } catch(err){showToast(err.message || 'Could not save Observer permissions.','warning',4200)}
 }
 async function runPhase2ContextCalibration(target) {
+  if(agenticPopupReturn?.child==='observer'&&phase4ProjectSettings?.observerModelId&&document.getElementById('phase4ObserverSelect')?.value!==phase4ProjectSettings.observerModelId){
+    const status=document.getElementById('phase2CalibrationStatus');if(status)status.textContent='Save project settings with the new Observer before calibrating it.';
+    return;
+  }
   if (!window.confirm(`Run a local AI context test at ${target/1024}K? This may use substantial CPU and RAM, take several minutes, and can temporarily slow AgentGO. Continue?`)) return;
   const status = document.getElementById('phase2CalibrationStatus');
   if(status) status.textContent=`Testing ${target/1024}K…`;
@@ -32497,11 +33057,20 @@ document.getElementById('workModeObserverToolsBtn')?.addEventListener('click',op
 document.getElementById('workModeObserverToolsClose')?.addEventListener('click',closePhase2Settings);
 document.getElementById('workModeObserverToolsCancel')?.addEventListener('click',closePhase2Settings);
 document.getElementById('workModeObserverToolsSave')?.addEventListener('click',savePhase2Settings);
+document.getElementById('phase2WizardBack')?.addEventListener('click',()=>phase2WizardShowStep(phase2WizardStep-1));
+document.getElementById('phase2WizardNext')?.addEventListener('click',phase2WizardNext);
+let phase7DesktopStatusRequestSerial=0;
 async function refreshPhase7DesktopStatus(){
   const status=document.getElementById('phase7DesktopStatus');
+  const quickStop=document.getElementById('phase7DesktopQuickStop');
+  const serial=++phase7DesktopStatusRequestSerial;
+  if(!workModeTerminalPanelOpen){if(quickStop)quickStop.hidden=true;return;}
   try {
+    const project=activeProject;
     const value=await api('/api/work-mode/agentic-desktop/status');
+    if(serial!==phase7DesktopStatusRequestSerial||project!==activeProject||!workModeTerminalPanelOpen)return;
     const run=value.state||{};
+    if(quickStop)quickStop.hidden=value.controlActive!==true;
     if(status){
       const monitors=(value.layout?.monitors||[]).map(m=>`#${m.id} ${m.width}×${m.height} @ (${m.left}, ${m.top})${m.scale_percent?' · '+m.scale_percent+'%':''}${m.primary?' primary':''}`).join(' | ');
       const fg=value.foreground;
@@ -32509,7 +33078,7 @@ async function refreshPhase7DesktopStatus(){
     }
     const live=document.getElementById('phase7DesktopLiveStatus');
     if(live){live.hidden=!run||!run.total; if(!live.hidden)live.textContent=`Desktop: ${(run.status||'idle').replaceAll('_',' ')} · Step ${run.step||0} of ${run.total||0} · Confirmed ${run.last_completed||0}${run.observer_stage?' · Observer '+run.observer_stage.toLowerCase():''}${run.observer_decision?' '+run.observer_decision:''}${run.observer_checks?' ('+run.observer_checks+' checks)':''}${run.error?' · '+run.error:run.observer_reason?' · '+run.observer_reason:''}`;}
-  } catch(err){if(status)status.textContent='Could not retrieve desktop status: '+(err.message||err);}
+  } catch(err){if(quickStop)quickStop.hidden=true;if(status)status.textContent='Could not retrieve desktop status: '+(err.message||err);}
 }
 async function phase7DesktopEmergencyStop(){
   try{
@@ -32535,13 +33104,43 @@ function phase4CurrentRates(){
   const id=document.getElementById('phase4BuilderSelect')?.value||'';
   return phase4ProjectSettings?.modelRates?.[id]||null;
 }
+// AM-021A: wizard context choices use binary token presets but serialize through
+// the existing AgentGO automatic/manual settings contract.
+const phase3ContextPresets=[8192,16384,32768,65536,131072];
+function phase3ContextChoice(mode,tokens){
+  if(mode==='automatic')return 'automatic';
+  if(mode==='16k')return '16384';
+  if(mode==='64k')return '65536';
+  const n=Number(tokens);
+  return phase3ContextPresets.includes(n)?String(n):'manual';
+}
+function phase3ContextSetting(selectId,manualId){
+  const selected=document.getElementById(selectId)?.value||'automatic';
+  const manual=document.getElementById(manualId);
+  if(selected==='automatic')return {mode:'automatic',tokens:Number(manual?.value)||32768};
+  const tokens=selected==='manual'?Number(manual?.value):Number(selected);
+  return {mode:'manual',tokens};
+}
+function phase3ContextChanged(selectId,manualId,wrapId){
+  const select=document.getElementById(selectId);
+  if(select?.value!=='automatic'&&select?.value!=='manual')document.getElementById(manualId).value=select.value;
+  const wrap=document.getElementById(wrapId);if(wrap)wrap.hidden=select?.value!=='manual';
+}
+const phase4PriceDraftInputs = Object.create(null);
+function phase4PricingAvailability(){
+  const local=!!phase4ModelById(document.getElementById('phase4BuilderSelect')?.value)?.local;
+  const a=document.getElementById('phase4InputPrice')?.value.trim()||'';
+  const b=document.getElementById('phase4OutputPrice')?.value.trim()||'';
+  const info=document.getElementById('phase4PricingAvailability');
+  if(info)info.textContent=local?'Local Builder: no cloud API charges estimated.' : a&&b&&Number(a)>0&&Number(b)>0 ? 'Cost estimates and the checkpoint will be enabled. Prices are estimates, not a provider billing cap.' : a||b ? 'To enable tracking, enter both prices. Or clear both to continue without cost estimates.' : 'Cost unavailable without prices. The estimated-dollar checkpoint will not be enforced.';
+}
 function phase4RenderPrices(){
   const id=document.getElementById('phase4BuilderSelect')?.value||'';
   const m=phase4ModelById(id);let rates=phase4CurrentRates();
   const local=!!m?.local;
-  for(const key of ['phase4InputPriceWrap','phase4OutputPriceWrap'])document.getElementById(key).hidden=local;
+  const optional=document.getElementById('phase4PricingOptional');if(optional)optional.hidden=local;
   const hint=document.getElementById('phase4PricingHint');
-  if(hint) hint.textContent=local?'Local Ollama Builder: no cloud token charges estimated.': 'Cloud pricing: enter the actual provider input and output USD per million tokens. Cached reads count at full input price. Estimates can differ from provider billing.';
+  if(hint) hint.textContent=local?'Local Ollama Builder does not require API prices.':'Optional: enter both input and output USD per million tokens. Cached reads currently count at full input price; estimates may differ from actual provider billing.';
   // Reuse catalog prices only when the current model identifier is an exact match.
   if(!rates && !local && (m?.provider||'').toLowerCase()==='openrouter'){
     const found=openRouterCatalogCache?.entries?.find(e=>e.model_name===m.modelName);
@@ -32551,23 +33150,28 @@ function phase4RenderPrices(){
       if(hint)hint.textContent='Suggested rates from the OpenRouter model catalog; please verify current provider prices.';
     }
   }
-  document.getElementById('phase4InputPrice').value=rates?.inputUSDPerMillion??'';
-  document.getElementById('phase4OutputPrice').value=rates?.outputUSDPerMillion??'';
+  const priceDraft=phase4PriceDraftInputs[id];
+  document.getElementById('phase4InputPrice').value=priceDraft ? priceDraft.input : (rates?.inputUSDPerMillion??'');
+  document.getElementById('phase4OutputPrice').value=priceDraft ? priceDraft.output : (rates?.outputUSDPerMillion??'');
+  if(optional && !local && (rates?.inputUSDPerMillion>0 || rates?.outputUSDPerMillion>0 || !!priceDraft?.input || !!priceDraft?.output))optional.open=true;
+  phase4PricingAvailability();
   const ctx=phase4ProjectSettings?.builderContexts?.[id]||{mode:'automatic',tokens:32768};
-  document.getElementById('phase4BuilderContext').value=ctx.mode||'automatic';
+  document.getElementById('phase4BuilderContext').value=phase3ContextChoice(ctx.mode,ctx.tokens);
   document.getElementById('phase4BuilderManual').value=String(ctx.tokens||32768);
-  document.getElementById('phase4BuilderManualWrap').hidden=ctx.mode!=='manual';
+  document.getElementById('phase4BuilderManualWrap').hidden=document.getElementById('phase4BuilderContext').value!=='manual';
 }
 function phase4RememberBuilderFields(id=phase4CurrentBuilderId){
   if(!id||!phase4ProjectSettings)return;
   const v1=document.getElementById('phase4InputPrice').value;
   const v2=document.getElementById('phase4OutputPrice').value;
-  if(v1!==''&&v2!=='')phase4ProjectSettings.modelRates[id]={inputUSDPerMillion:Number(v1),outputUSDPerMillion:Number(v2)};
-  phase4ProjectSettings.builderContexts[id]={mode:document.getElementById('phase4BuilderContext').value,tokens:Number(document.getElementById('phase4BuilderManual').value)||32768};
+  phase4PriceDraftInputs[id]={input:v1,output:v2};
+  if(v1!==''&&v2!==''&&Number(v1)>0&&Number(v2)>0)phase4ProjectSettings.modelRates[id]={inputUSDPerMillion:Number(v1),outputUSDPerMillion:Number(v2)};
+  else delete phase4ProjectSettings.modelRates[id];
+  phase4ProjectSettings.builderContexts[id]=phase3ContextSetting('phase4BuilderContext','phase4BuilderManual');
 }
 function phase4RememberObserverSettings(id=phase4CurrentObserverId){
   if(!id||!phase4ProjectSettings)return;
-  phase4ProjectSettings.observerContexts[id]={mode:document.getElementById('phase3ObserverContext').value,tokens:Number(document.getElementById('phase3ObserverManual').value)||32768};
+  phase4ProjectSettings.observerContexts[id]=phase3ContextSetting('phase3ObserverContext','phase3ObserverManual');
 }
 function phase4RenderObserverContext(){
   const id=document.getElementById('phase4ObserverSelect')?.value||'';
@@ -32576,13 +33180,14 @@ function phase4RenderObserverContext(){
   const opt=select?.querySelector('option[value="64k"]');
   const verified=!!(phase3ObserverSettings?.verified64k&&phase3ObserverSettings?.verifiedModelId===id);
   if(opt){opt.hidden=!verified;opt.disabled=!verified;}
-  if(select)select.value=(ctx?.mode==='64k'&&!verified)?'automatic':(ctx?.mode||'automatic');
+  if(select)select.value=(ctx?.mode==='64k'&&!verified)?'automatic':phase3ContextChoice(ctx?.mode||'automatic',ctx?.tokens);
   document.getElementById('phase3ObserverManual').value=String(ctx?.tokens||32768);
   document.getElementById('phase3ObserverManualWrap').hidden=select.value!=='manual';
 }
 function phase4RenderModelSettings(result){
   phase4ProjectSettings=result.settings||{};
   phase4ProjectSettings.modelRates??={};phase4ProjectSettings.builderContexts??={};phase4ProjectSettings.observerContexts??={};
+  for(const key of Object.keys(phase4PriceDraftInputs))delete phase4PriceDraftInputs[key];
   phase4Models=Array.isArray(result.models)?result.models:[];
   for(const [key,id] of [['phase4BuilderSelect',phase4ProjectSettings.builderModelId],['phase4ObserverSelect',phase4ProjectSettings.observerModelId]]){
     const el=document.getElementById(key);if(!el)continue;el.textContent='';
@@ -32592,11 +33197,10 @@ function phase4RenderModelSettings(result){
       if(key==='phase4ObserverSelect'&&!model.local){option.disabled=true;option.textContent+=' (cloud Observer deferred)';}
       el.appendChild(option);
     }
-    const previous=key==='phase4BuilderSelect'
-      ? (activeBuilderCount()===1?getActiveBuilderModelId():'')
-      : (activeObserverCount()===1?getActiveObserverModelId():'');
     const eligible=value=>phase4Models.some(m=>m.id===value&&(key!=='phase4ObserverSelect'||m.local));
-    el.value=eligible(id)?id:(eligible(previous)?previous:'');
+    // A new project must not inherit the last project's Builder/Observer choices.
+    // A project's own saved model IDs remain preselected on subsequent sessions.
+    el.value=eligible(id)?id:'';
   }
   const config={phase4Budget:phase4ProjectSettings.budgetUSD??20,phase4CpuTemp:phase4ProjectSettings.maxCpuTempC??90,phase4Memory:phase4ProjectSettings.maxMemoryPercent??94,phase4Cpu:phase4ProjectSettings.maxCpuPercent??99,phase4CpuSeconds:phase4ProjectSettings.cpuHighSeconds??60};
   Object.entries(config).forEach(([id,value])=>{document.getElementById(id).value=String(value)});
@@ -32609,7 +33213,10 @@ function phase4RenderBadges(state=persistentAgenticSession){
   const observer=phase4ModelById(state?.observerModelId||phase4ProjectSettings?.observerModelId);
   const one=document.getElementById('phase4BuilderBadge');if(one)one.textContent='Builder: '+(builder?.label||'Not selected');
   const two=document.getElementById('phase4ObserverBadge');if(two)two.textContent='Observer: '+(observer?.label||'Not selected');
-  const spent=document.getElementById('phase4CostBadge');if(spent)spent.textContent='Estimated $'+Number(state?.estimatedSpendUSD||0).toFixed(3)+' / $'+Number(state?.allowedSpendUSD||phase4ProjectSettings?.budgetUSD||20).toFixed(2);
+  const spent=document.getElementById('phase4CostBadge');if(spent){const local=!!builder?.local;const rates=phase4ProjectSettings?.modelRates?.[builder?.id]||{};
+    const previousTask=!!state?.sessionId&&state.project===activeProject;
+    const known=local || (previousTask ? state.costEstimated===true : (rates.inputUSDPerMillion>0&&rates.outputUSDPerMillion>0));
+    spent.textContent=local?'Local Builder · no cloud API cost':(!known ? 'Cost unavailable · checkpoint inactive' : 'Estimated $'+Number(state?.estimatedSpendUSD||0).toFixed(3)+' / $'+Number(state?.allowedSpendUSD||phase4ProjectSettings?.budgetUSD||20).toFixed(2));}
 }
 function phase4RenderActivity(state){
   const node=document.getElementById('phase4ActivityTimeline');if(!node)return;
@@ -32625,8 +33232,296 @@ let phase3ProjectSettings = null;
 let phase3ObserverSettings = null;
 let phase3ProcessInfo = null;
 let phase3LoadedProject = '';
+let phase3WizardSavedModelSnapshot=null;
 function phase3Field(id) { return document.getElementById(id); }
-function closePhase3Settings() { const m=phase3Field('phase3RuntimeModal'); if(m) m.hidden=true; }
+// r537 setup wizard: steps 1-3 are guided; Phase 4 expands the final runtime step.
+let phase3WizardStep=0;
+let phase3WizardRequiresSetup=false;
+const AGENTGO_AGENTIC_DRAFT_PREFIX='agentgo.agentic-setup-r539:';
+// AM-032: A saved project configuration is a default, NOT approval for a new Work Session.
+// Session-scoped review survives browser refresh, but explicit session resets revoke it.
+const AGENTGO_AGENTIC_REVIEW_PREFIX='agentgo.agentic-review-r541:';
+const phase3WizardSessionReviews=new Set();
+let phase3WizardReviewGeneration=0;
+function phase3WizardReviewKey(project=activeProject){
+  if(!agentGOActiveSessionId||!project)return '';
+  return AGENTGO_AGENTIC_REVIEW_PREFIX+encodeURIComponent(agentGOActiveSessionId)+':'+encodeURIComponent(project);
+}
+function phase3WizardReviewedThisSession(project=activeProject){
+  const key=phase3WizardReviewKey(project);if(!key)return false;
+  if(phase3WizardSessionReviews.has(key))return true;
+  try{return sessionStorage.getItem(key)==='1';}catch(_){return false;}
+}
+function phase3WizardMarkReviewedThisSession(project=activeProject){
+  const key=phase3WizardReviewKey(project);if(!key)return false;
+  phase3WizardSessionReviews.add(key);
+  try{sessionStorage.setItem(key,'1');}catch(_){/* In-memory for this page if storage is blocked. */}
+  return true;
+}
+function phase3WizardClearAllSessionReviews(){
+  phase3WizardReviewGeneration++;
+  phase3WizardSessionReviews.clear();
+  try{for(let i=sessionStorage.length-1;i>=0;i--){const key=sessionStorage.key(i);if(key?.startsWith(AGENTGO_AGENTIC_REVIEW_PREFIX))sessionStorage.removeItem(key);}}catch(_){ }
+}
+
+const phase3DraftFields=['phase4BuilderSelect','phase4ObserverSelect','phase4BuilderContext','phase4BuilderManual','phase3ObserverContext','phase3ObserverManual','phase4Budget','phase4InputPrice','phase4OutputPrice','phase4PricingOptional','phase4CpuTemp','phase4Memory','phase4Cpu','phase4CpuSeconds','phase3BackupLimit','phase3BuildCommand','phase3TestCommand','phase3RunExecutable','phase3RunArgs','phase3RuntimeAdvanced','phase3WebPort','phase3ProxyPort','phase3ProxyEnabled','phase3ExternalURL','phase3WebAdvanced'];
+function phase3DraftKey(project=activeProject){
+  if(!agentGOActiveSessionId||!project)return '';
+  return AGENTGO_AGENTIC_DRAFT_PREFIX+encodeURIComponent(agentGOActiveSessionId)+':'+encodeURIComponent(project);
+}
+function phase3WizardDiscardDraft(project=activeProject){
+  const key=phase3DraftKey(project);if(!key)return;
+  try{sessionStorage.removeItem(key);}catch(_){ }
+}
+function phase3WizardClearAllDrafts(){
+  try{for(let i=sessionStorage.length-1;i>=0;i--){const key=sessionStorage.key(i);if(key?.startsWith(AGENTGO_AGENTIC_DRAFT_PREFIX))sessionStorage.removeItem(key);}}catch(_){ }
+}
+function phase3WizardSaveDraft(){
+  if(phase3Field('phase3RuntimeModal')?.hidden||!phase3LoadedProject||phase3LoadedProject!==activeProject)return;
+  const key=phase3DraftKey();if(!key)return;
+  const fields={};for(const id of phase3DraftFields){const el=phase3Field(id);if(!el)continue;
+    if(el.tagName==='DETAILS')fields[id]={open:el.open};
+    else if(el.type==='checkbox')fields[id]={checked:el.checked};
+    else fields[id]={value:el.value};
+  }
+  const data={version:1,step:phase3WizardStep,fields,modelRates:phase4ProjectSettings?.modelRates||{},builderContexts:phase4ProjectSettings?.builderContexts||{},observerContexts:phase4ProjectSettings?.observerContexts||{},priceDrafts:phase4PriceDraftInputs};
+  try{const serialized=JSON.stringify(data);if(serialized.length<64000)sessionStorage.setItem(key,serialized);}catch(_){ }
+}
+function phase3WizardRestoreDraft(){
+  const key=phase3DraftKey();if(!key)return -1;
+  let data;try{data=JSON.parse(sessionStorage.getItem(key)||'null');}catch(_){return -1;}
+  if(!data||data.version!==1||!data.fields||typeof data.fields!=='object')return -1;
+  if(data.modelRates && typeof data.modelRates==='object' && !Array.isArray(data.modelRates))phase4ProjectSettings.modelRates=data.modelRates;
+  if(data.builderContexts && typeof data.builderContexts==='object'&&!Array.isArray(data.builderContexts))phase4ProjectSettings.builderContexts=data.builderContexts;
+  if(data.observerContexts && typeof data.observerContexts==='object'&&!Array.isArray(data.observerContexts))phase4ProjectSettings.observerContexts=data.observerContexts;
+  if(data.priceDrafts && typeof data.priceDrafts==='object'&&!Array.isArray(data.priceDrafts)){
+    for(const [id,v] of Object.entries(data.priceDrafts))if(v && typeof v==='object')phase4PriceDraftInputs[id]={input:String(v.input??''),output:String(v.output??'')};
+  }
+  for(const id of phase3DraftFields){const el=phase3Field(id),item=data.fields[id];if(!el||!item)continue;
+    if(el.tagName==='DETAILS')el.open=!!item.open;
+    else if(el.type==='checkbox')el.checked=!!item.checked;
+    else if(typeof item.value==='string'){
+      if(el.tagName!=='SELECT'||Array.from(el.options).some(o=>o.value===item.value&&!o.disabled))el.value=item.value;
+    }
+  }
+  phase4CurrentBuilderId=phase3Field('phase4BuilderSelect')?.value||'';
+  phase4CurrentObserverId=phase3Field('phase4ObserverSelect')?.value||'';
+  phase3Field('phase4BuilderManualWrap').hidden=phase3Field('phase4BuilderContext')?.value!=='manual';
+  phase3Field('phase3ObserverManualWrap').hidden=phase3Field('phase3ObserverContext')?.value!=='manual';
+  phase4PricingAvailability();
+  return Number.isInteger(data.step)&&data.step>=0&&data.step<=6?data.step:0;
+}
+
+const phase3WizardNames=['AI Models & Context','Spending Controls','Resource Safety','Observer Permissions','Runtime & Backups','Web & Notifications','Review & Save'];
+function phase3WizardMessage(message){
+  const el=phase3Field('phase3WizardStatus');if(el)el.textContent=message||'';
+}
+// AM-033: The defaults match defaultPhase4Settings() / defaultPhase3RuntimeSettings().
+// No provider credentials, model registrations, project permissions, or notifications
+// are modified here. The project is only changed by the normal explicit Save action.
+const phase3RecommendedDefaults=Object.freeze({
+  budget:20,cpuTemp:90,memory:94,cpu:99,cpuSeconds:60,
+  backupLimit:0,webPort:0,proxyPort:8091
+});
+function phase3ResetWizardDraftToDefaults(){
+  if(!phase4ProjectSettings)return;
+  const d=phase3RecommendedDefaults;
+  phase4ProjectSettings={...phase4ProjectSettings,
+    builderModelId:'',observerModelId:'',budgetUSD:d.budget,
+    modelRates:{},builderContexts:{},observerContexts:{},
+    maxCpuTempC:d.cpuTemp,maxMemoryPercent:d.memory,
+    maxCpuPercent:d.cpu,cpuHighSeconds:d.cpuSeconds};
+  for(const id of Object.keys(phase4PriceDraftInputs))delete phase4PriceDraftInputs[id];
+  for(const [id,value] of Object.entries({
+    phase4BuilderSelect:'',phase4ObserverSelect:'',phase4BuilderContext:'automatic',
+    phase4BuilderManual:'32768',phase3ObserverContext:'automatic',phase3ObserverManual:'32768',
+    phase4Budget:String(d.budget),phase4CpuTemp:String(d.cpuTemp),
+    phase4Memory:String(d.memory),phase4Cpu:String(d.cpu),phase4CpuSeconds:String(d.cpuSeconds),
+    phase4InputPrice:'',phase4OutputPrice:'',phase3BackupLimit:String(d.backupLimit),
+    phase3BuildCommand:'',phase3TestCommand:'',phase3RunExecutable:'',phase3RunArgs:'',
+    phase3WebPort:String(d.webPort),phase3ProxyPort:String(d.proxyPort),phase3ExternalURL:''
+  })){
+    const el=phase3Field(id);if(el)el.value=value;
+  }
+  const proxy=phase3Field('phase3ProxyEnabled');if(proxy)proxy.checked=false;
+  for(const id of ['phase4PricingOptional','phase3RuntimeAdvanced','phase3WebAdvanced']){
+    const el=phase3Field(id);if(el)el.open=false;
+  }
+  phase4CurrentBuilderId='';phase4CurrentObserverId='';
+  phase3Field('phase4BuilderManualWrap').hidden=true;
+  phase3Field('phase3ObserverManualWrap').hidden=true;
+  phase4PricingAvailability();
+  phase3WizardShowStep(0);
+  phase3WizardSaveDraft();
+  // No session re-authorization and no PUT/POST. Separate saved permissions remain intact.
+}
+async function phase3WizardConfirmRestoreDefaults(){
+  if(phase3Field('phase3RuntimeModal')?.hidden)return;
+  const approved=await openConfirmModal({
+    title:'Restore Recommended Defaults?',
+    message:'Reset the unsaved Agentic setup fields to recommended defaults? You will need to select your Builder and Observer models again. Saved project settings will not change until you click Save Project Settings. Separately saved Observer permissions and notifications are not changed.',
+    confirmLabel:'Restore Defaults',cancelLabel:'Keep Settings',destructive:false
+  });
+  if(!approved||phase3Field('phase3RuntimeModal')?.hidden||phase3LoadedProject!==activeProject)return;
+  phase3ResetWizardDraftToDefaults();
+  showToast('Unsaved Agentic setup restored to defaults. Saved project settings are unchanged.','success',3500);
+}
+function phase3WizardSummary(){
+  const output=phase3Field('phase3WizardSummary');if(!output)return;
+  output.textContent='';
+  const d=phase3RecommendedDefaults;
+  const raw=id=>(phase3Field(id)?.value??'').trim();
+  const text=id=>raw(id)||'Not configured';
+  const number=id=>Number(raw(id));
+  const builder=phase4ModelById(raw('phase4BuilderSelect'));
+  const observer=phase4ModelById(raw('phase4ObserverSelect'));
+  const ctx=id=>{
+    const v=raw(id)||'automatic';
+    return v==='automatic'?'Automatic':(v==='manual' ? Number(raw(id==='phase4BuilderContext'?'phase4BuilderManual':'phase3ObserverManual')).toLocaleString()+' tokens' : (Number(v)/1024)+'K');
+  };
+  const pricing=!!(raw('phase4InputPrice')&&raw('phase4OutputPrice'));
+  const values=[
+    {label:'Builder',value:builder?.label||'Not selected',defaultLabel:'Select for this project'},
+    {label:'Builder context',value:ctx('phase4BuilderContext'),changed:raw('phase4BuilderContext')!=='automatic',defaultLabel:'Automatic'},
+    {label:'Observer',value:observer?.label||'Not selected',defaultLabel:'Select local Observer for this project'},
+    {label:'Observer context',value:ctx('phase3ObserverContext'),changed:raw('phase3ObserverContext')!=='automatic',defaultLabel:'Automatic'},
+    {label:'Spending checkpoint',value:'$'+number('phase4Budget').toFixed(2)+(pricing?' (active estimate)':' (inactive without prices)'),changed:number('phase4Budget')!==d.budget,defaultLabel:'$20.00'},
+    {label:'API pricing',value:pricing?'Input $'+raw('phase4InputPrice')+' / 1M · Output $'+raw('phase4OutputPrice')+' / 1M':'Not configured',changed:pricing||!!raw('phase4InputPrice')||!!raw('phase4OutputPrice'),defaultLabel:'Optional · None'},
+    {label:'CPU safety temperature',value:raw('phase4CpuTemp')+'°C',changed:number('phase4CpuTemp')!==d.cpuTemp,defaultLabel:d.cpuTemp+'°C'},
+    {label:'Memory pause threshold',value:raw('phase4Memory')+'%',changed:number('phase4Memory')!==d.memory,defaultLabel:d.memory+'%'},
+    {label:'Sustained CPU threshold',value:raw('phase4Cpu')+'%',changed:number('phase4Cpu')!==d.cpu,defaultLabel:d.cpu+'%'},
+    {label:'Sustained CPU duration',value:raw('phase4CpuSeconds')+' seconds',changed:number('phase4CpuSeconds')!==d.cpuSeconds,defaultLabel:d.cpuSeconds+' seconds'},
+    {label:'Backups to retain',value:phase3Field('phase3BackupLimit')?.selectedOptions?.[0]?.textContent||'Unlimited',changed:number('phase3BackupLimit')!==d.backupLimit,defaultLabel:'Unlimited'},
+    {label:'Build command',value:text('phase3BuildCommand'),changed:!!raw('phase3BuildCommand'),defaultLabel:'Not configured'},
+    {label:'Test command',value:text('phase3TestCommand'),changed:!!raw('phase3TestCommand'),defaultLabel:'Not configured'},
+    {label:'Executable',value:text('phase3RunExecutable'),changed:!!raw('phase3RunExecutable'),defaultLabel:'Not configured'},
+    {label:'Executable arguments',value:text('phase3RunArgs'),changed:!!raw('phase3RunArgs'),defaultLabel:'Not configured'},
+    {label:'Project web port',value:raw('phase3WebPort'),changed:number('phase3WebPort')!==d.webPort,defaultLabel:'0 (disabled)'},
+    {label:'Reverse proxy',value:phase3Field('phase3ProxyEnabled')?.checked?'Enabled':'Off',changed:!!phase3Field('phase3ProxyEnabled')?.checked,defaultLabel:'Off'},
+    {label:'Proxy port',value:raw('phase3ProxyPort'),changed:number('phase3ProxyPort')!==d.proxyPort,defaultLabel:String(d.proxyPort)+' (inactive when proxy is Off)'},
+    {label:'Direct project URL',value:text('phase3ExternalURL'),changed:!!raw('phase3ExternalURL'),defaultLabel:'Not configured'}
+  ];
+  const activeBuilder=raw('phase4BuilderSelect'),activeObserver=raw('phase4ObserverSelect');
+  const otherOverrides=new Set();
+  for(const [id,rates] of Object.entries(phase4ProjectSettings?.modelRates||{})){
+    if(id!==activeBuilder&&(Number(rates?.inputUSDPerMillion)>0||Number(rates?.outputUSDPerMillion)>0))otherOverrides.add(id);
+  }
+  for(const [id,c] of Object.entries(phase4ProjectSettings?.builderContexts||{})){
+    if(id!==activeBuilder&&c?.mode==='manual')otherOverrides.add(id);
+  }
+  for(const [id,c] of Object.entries(phase4ProjectSettings?.observerContexts||{})){
+    if(id!==activeObserver&&c?.mode!=='automatic')otherOverrides.add(id);
+  }
+  if(otherOverrides.size)values.push({label:'Other saved model overrides',value:[...otherOverrides].map(id=>phase4ModelById(id)?.label||id).join(', '),changed:true,defaultLabel:'None'});
+  // Show all values, rather than just a handful, so stale custom settings
+  // cannot disappear from the final review. Models have no universal default.
+  let count=0;
+  for(const {label,value,changed,defaultLabel} of values){
+    const row=document.createElement('div'),name=document.createElement('strong'),info=document.createElement('div'),data=document.createElement('span');
+    row.className=changed?'agentic-nondefault':'agentic-review-normal';
+    name.textContent=label;data.textContent=value;info.className='agentic-review-info';info.appendChild(data);
+    if(changed){
+      count++;
+      const tag=document.createElement('span');tag.className='agentic-review-changed';tag.textContent='CHANGED FROM DEFAULT';name.appendChild(tag);
+      const expected=document.createElement('small');expected.className='agentic-review-expected';expected.textContent='Default: '+defaultLabel;info.appendChild(expected);
+    }
+    row.append(name,info);output.appendChild(row);
+  }
+  const note=phase3Field('phase3DefaultsSummary');
+  if(note)note.textContent=count
+    ? count+' setting'+(count===1?' differs':'s differ')+' from recommended defaults. Review the amber-highlighted rows before saving.'
+    : 'No optional settings differ from recommended defaults. Builder and Observer selections are specific to this project.';
+}
+
+function phase3WizardRefreshObserverStatus(){
+  const out=phase3Field('phase3WizardObserverSummary');if(!out)return;
+  const s=phase3ObserverSettings||{};
+  const enabled=['runPrograms','browserRead','browserInteract','desktopVision','desktopControl','localNetwork'].filter(k=>s[k]);
+  const saved=phase4ProjectSettings?.observerModelId,selected=phase3Field('phase4ObserverSelect')?.value;
+  out.textContent=(enabled.length?enabled.length+' optional capabilities enabled for this project.':'No optional capabilities enabled.')+(s.verified64k?' 64K context verified.':'')+(saved&&selected&&saved!==selected?' The new Observer selection is not saved yet; calibration uses the saved model.':'');
+}
+function phase3WizardShowStep(step){
+  phase3WizardStep=Math.max(0,Math.min(6,Number(step)||0));
+  for(const section of document.querySelectorAll('[data-phase3-wizard-step]'))section.hidden=Number(section.dataset.phase3WizardStep)!==phase3WizardStep;
+  const count=phase3Field('phase3WizardCount'),name=phase3Field('phase3WizardStepName');
+  if(count)count.textContent='Step '+(phase3WizardStep+1)+' of 7';
+  if(name)name.textContent=phase3WizardNames[phase3WizardStep];
+  const bars=phase3Field('phase3WizardBars');
+  if(bars)Array.from(bars.children).forEach((bar,i)=>bar.className=i<phase3WizardStep?'complete':(i===phase3WizardStep?'current':''));
+  phase3Field('phase3WizardBack').hidden=phase3WizardStep===0;
+  phase3Field('phase3WizardNext').hidden=phase3WizardStep===6;
+  phase3Field('phase3SettingsSave').hidden=phase3WizardStep!==6;
+  phase3WizardMessage('');
+  if(phase3WizardStep===3)phase3WizardRefreshObserverStatus();
+  if(phase3WizardStep===6)phase3WizardSummary();
+  const body=phase3Field('phase3WizardBody');if(body)body.scrollTop=0;
+  phase3WizardSaveDraft();
+}
+function phase3WizardValidate(step){
+  if(step===0){
+    const builder=phase3Field('phase4BuilderSelect')?.value,observer=phase3Field('phase4ObserverSelect')?.value;
+    if(!builder||!observer)return 'Choose both an AI Builder and a local Worker / Observer.';
+    if(builder===observer)return 'Builder and Observer must be different models.';
+    if(!phase4ModelById(observer)?.local)return 'The Observer must be a local Ollama model for now.';
+    const entries=[['phase4BuilderContext','phase4BuilderManual',4096,1048576,'Builder'],['phase3ObserverContext','phase3ObserverManual',4096,262144,'Observer']];
+    for(const [select,manual,min,max,label] of entries){const ctx=phase3ContextSetting(select,manual);if(ctx.mode==='manual'&&(!Number.isFinite(ctx.tokens)||ctx.tokens<min||ctx.tokens>max||!Number.isInteger(ctx.tokens)))return label+' context must be between '+min.toLocaleString()+' and '+max.toLocaleString()+' tokens.';}
+  }
+  if(step===1){
+    const budget=Number(phase3Field('phase4Budget')?.value);
+    if(!Number.isFinite(budget)||budget<.01||budget>100000000)return 'Enter a spending checkpoint of $0.01 or more.';
+    const model=phase4ModelById(phase3Field('phase4BuilderSelect')?.value);
+    if(model&&!model.local){
+      const rawInput=phase3Field('phase4InputPrice')?.value.trim()||'',rawOutput=phase3Field('phase4OutputPrice')?.value.trim()||'';
+      if(rawInput||rawOutput){
+        const input=Number(rawInput),output=Number(rawOutput);
+        if(!rawInput||!rawOutput||!Number.isFinite(input)||input<=0||!Number.isFinite(output)||output<=0||input>100000||output>100000)return 'Enter both positive provider prices, or clear both to skip optional cost tracking.';
+      }
+    }
+  }
+  if(step===2){
+    for(const [id,min,max,name] of [['phase4CpuTemp',60,95,'CPU temperature'],['phase4Memory',60,100,'Memory pause threshold'],['phase4Cpu',70,100,'CPU threshold'],['phase4CpuSeconds',10,600,'CPU duration']]){
+      const n=Number(phase3Field(id)?.value);if(!Number.isFinite(n)||n<min||n>max||phase3Field(id)?.value==='')return name+' must be between '+min+' and '+max+'.';
+    }
+  }
+  if(step===4){
+    const backup=Number(phase3Field('phase3BackupLimit')?.value);
+    if(![0,10,25,50,100,250,500].includes(backup))return 'Choose a valid backup retention limit.';
+  }
+  if(step===5){
+    const web=phase3Field('phase3WebPort')?.value,proxy=phase3Field('phase3ProxyPort')?.value;
+    const w=Number(web),p=Number(proxy);
+    if(web===''||!Number.isInteger(w)||w<0||w>65535)return 'Project web port must be between 0 and 65535.';
+    if(proxy===''||!Number.isInteger(p)||p<1024||p>65535)return 'Proxy port must be between 1024 and 65535.';
+    const url=(phase3Field('phase3ExternalURL')?.value||'').trim();
+    if(url){try{const parsed=new URL(url);if(!['https:','http:'].includes(parsed.protocol))return 'Project URL must use HTTP or HTTPS.';}catch{return 'Enter a complete valid project URL (http:// or https://).';}}
+    if(phase3Field('phase3ProxyEnabled')?.checked && !w)return 'Set a project web port before enabling the reverse proxy.';
+  }
+  return '';
+}
+function phase3WizardNext(){
+  const error=phase3WizardValidate(phase3WizardStep);
+  if(error){if(phase3WizardStep===5)phase3Field('phase3WebAdvanced').open=true;phase3WizardMessage(error);return;}
+  if(phase3WizardStep<6)phase3WizardShowStep(phase3WizardStep+1);
+}
+function closePhase3Settings({saved=false}={}){
+  if(!saved){
+    phase3WizardSaveDraft();
+    if(phase3WizardSavedModelSnapshot){
+      phase4ProjectSettings=JSON.parse(JSON.stringify(phase3WizardSavedModelSnapshot));
+      phase4RenderBadges();
+    }
+  }
+  phase3WizardSavedModelSnapshot=null;
+  const m=phase3Field('phase3RuntimeModal');if(m)m.hidden=true;
+  phase3WizardMessage('');
+  if(phase3WizardRequiresSetup&&!saved){
+    // Closing a required first-time setup is not permission to enter Agentic Mode.
+    resetWorkModeTerminalSafetyAcknowledgement();
+    toggleWorkModeTerminalPanel(false);
+  }
+  phase3WizardRequiresSetup=false;
+}
+
 function showPhase3Status(text) { const x=phase3Field('phase3SettingsStatus');if(x)x.textContent=text||''; }
 function renderPhase3Settings(s, observer) {
   phase3ProjectSettings = s;
@@ -32637,10 +33532,14 @@ function renderPhase3Settings(s, observer) {
   const context=phase3Field('phase3ObserverContext');
   const opt=context?.querySelector('option[value="64k"]');
   if(opt) {opt.hidden=!observer?.verified64k;opt.disabled=!observer?.verified64k;}
-  if(context) context.value=observer?.contextMode||'automatic';
+  if(context) context.value=phase3ContextChoice(observer?.contextMode||'automatic',observer?.manualContext);
   phase3Field('phase3ObserverManual').value=String(observer?.manualContext||32768);
   phase3Field('phase3ObserverManualWrap').hidden=context?.value!=='manual';
-  phase3Field('phase3FirstReview').textContent=s.reviewed?'Project runtime and backup settings. Changes are saved for this project.':'First Agentic session for this project: review these settings and click Save Project Settings before starting work.';
+  phase3Field('phase3FirstReview').textContent=phase3WizardReviewedThisSession()
+    ? 'Review your choices. New changes are saved only when you click Save Project Settings.'
+    : s.reviewed
+      ? 'Saved settings for this project are prefilled. Review them before approving this Work Session.'
+      : 'This new project starts with AgentGO recommended defaults. Choose your Builder and Observer, review the settings, then save before entering Agentic Mode.';
 }
 async function openPhase3Settings(firstEntry=false) {
   if(!activeProject) return showToast('Select a project first.','warning',3500);
@@ -32650,10 +33549,14 @@ async function openPhase3Settings(firstEntry=false) {
     const [s,observer,phase4]=await Promise.all([api('/api/work-mode/runtime/settings'),api('/api/work-mode/agentic-tools/settings'),api('/api/work-mode/agentic-project/settings')]);
     if(project!==activeProject || !workModeOpen || agenticPopupReturn || (!phase3Field('phase3RuntimeModal').hidden&&phase3LoadedProject===project))return;
     phase3LoadedProject=project;
+    phase3WizardSavedModelSnapshot=JSON.parse(JSON.stringify(phase4.settings||{}));
+    phase3WizardRequiresSetup=!!firstEntry||!s.reviewed||!phase3WizardReviewedThisSession(project);
     renderPhase3Settings(s,observer);
     phase4RenderModelSettings(phase4);
     phase3Field('phase3RuntimeModal').hidden=false;
-    showPhase3Status(firstEntry&&!s.reviewed?'Review these settings before starting Agentic Mode.':'');
+    const restoreStep=phase3WizardRestoreDraft();
+    phase3WizardShowStep(restoreStep<0?0:restoreStep);
+    showPhase3Status('');
   } catch(err) {showToast('Could not open project settings: '+(err.message||err),'warning',4600);}
 }
 async function requirePhase3ProjectReview() {
@@ -32666,17 +33569,22 @@ async function requirePhase3ProjectReview() {
     const settings=p4.settings||{}, models=p4.models||[];
     const validBuilder=models.some(m=>m.id===settings.builderModelId);
     const validObserver=models.some(m=>m.id===settings.observerModelId&&m.local);
-    if(!s.reviewed||!validBuilder||!validObserver||settings.builderModelId===settings.observerModelId){await openPhase3Settings(true);return false;}
+    if(!phase3WizardReviewedThisSession(project)||!s.reviewed||!validBuilder||!validObserver||settings.builderModelId===settings.observerModelId){await openPhase3Settings(true);return false;}
     phase4ProjectSettings=settings;phase4Models=models;phase4RenderBadges();return true;
   } catch(err) {showToast('Could not check project settings: '+(err.message||err),'warning',4200);return false;}
 }
 async function savePhase3RuntimeSettings() {
   if(!activeProject)return;
+  for(let step=0;step<6;step++){
+    const error=phase3WizardValidate(step);
+    if(error){phase3WizardShowStep(step);if(step===5)phase3Field('phase3WebAdvanced').open=true;phase3WizardMessage(error);return;}
+  }
+
   const input=id=>phase3Field(id)?.value||'';
   const s={
     reviewed:true,backupLimit:Number(input('phase3BackupLimit')),buildCommand:input('phase3BuildCommand').trim(),testCommand:input('phase3TestCommand').trim(),runExecutable:input('phase3RunExecutable').trim(),runArgs:input('phase3RunArgs').trim(),webPort:Number(input('phase3WebPort')||0),proxyEnabled:phase3Field('phase3ProxyEnabled').checked,proxyPort:Number(input('phase3ProxyPort')||8091),externalUrl:input('phase3ExternalURL').trim()
   };
-  const mode=input('phase3ObserverContext');const manualContext=Number(input('phase3ObserverManual'));
+  const observerContext=phase3ContextSetting('phase3ObserverContext','phase3ObserverManual');const mode=observerContext.mode;const manualContext=observerContext.tokens;
   phase4RememberBuilderFields();phase4RememberObserverSettings();
   const phase4={...phase4ProjectSettings,
     builderModelId:input('phase4BuilderSelect'),observerModelId:input('phase4ObserverSelect'),budgetUSD:Number(input('phase4Budget')),
@@ -32686,12 +33594,22 @@ async function savePhase3RuntimeSettings() {
   if(phase4.builderModelId===phase4.observerModelId)return showPhase3Status('Builder and Observer must be different models.');
   if(s.proxyEnabled&&!window.confirm('Enable an authenticated project web listener on port '+s.proxyPort+'? The port must be protected and reachable through your own network configuration.'))return;
   showPhase3Status('Saving project settings...');
+  const savedProject=activeProject,savedSession=agentGOActiveSessionId,savedReviewGeneration=phase3WizardReviewGeneration;
   try {
     await api('/api/work-mode/agentic-project/settings',{method:'POST',body:JSON.stringify(phase4)});
     await api('/api/work-mode/agentic-tools/settings',{method:'POST',body:JSON.stringify({contextMode:mode,manualContext})});
     await api('/api/work-mode/runtime/settings',{method:'POST',body:JSON.stringify(s)});
+    // A reset/ownership transfer during saving must never approve a newer session.
+    if(savedSession!==agentGOActiveSessionId||savedProject!==activeProject||savedReviewGeneration!==phase3WizardReviewGeneration){
+      showPhase3Status('Project settings were saved, but the active Work Session changed. Reopen setup for the current session.');
+      return;
+    }
+    if(!phase3WizardMarkReviewedThisSession(savedProject)){
+      showPhase3Status('Project settings saved, but the Work Session is not ready to record Agentic setup. Reconnect and reopen setup.');
+      return;
+    }
     phase4ProjectSettings=phase4;phase4RenderBadges();
-    closePhase3Settings();await refreshPhase3Runtime();showToast('Agentic project settings saved.','success',2800);
+    phase3WizardDiscardDraft();closePhase3Settings({saved:true});await refreshPhase3Runtime();showToast('Agentic project settings saved for this Work Session.','success',2800);
   } catch(err) {showPhase3Status(err.message||'Could not save settings.');}
 }
 async function refreshPhase3Runtime() {
@@ -32701,9 +33619,18 @@ async function refreshPhase3Runtime() {
     if(!activeProject)return;
     phase3ProjectSettings=data.settings;
     phase3ProcessInfo=data.process;
-    const card=phase3Field('phase3RuntimeCard');if(card)card.hidden=!workModeTerminalPanelOpen;
+    const card=phase3Field('phase3RuntimeCard');if(card)card.hidden=false;
     const title=phase3Field('phase3RuntimeTitle');if(title)title.textContent=activeProject+' — Project Runtime';
-    const state=phase3Field('phase3RuntimeStatus');if(state)state.textContent=(data.process?.status||'stopped').toUpperCase();
+    const processStatus=String(data.process?.status||'stopped').toLowerCase();
+    const badge=phase3Field('phase3RuntimeBadge');
+    if(badge){
+      const label=processStatus==='running'?'Running':(processStatus==='starting'?'Starting':(processStatus==='stopping'?'Stopping':'Stopped'));
+      badge.textContent='Runtime: '+label;
+      badge.classList.toggle('is-running',processStatus==='running');
+      badge.classList.toggle('is-changing',processStatus==='starting'||processStatus==='stopping');
+      badge.setAttribute('aria-label','Project runtime: '+label+'. Open project runtime controls');
+    }
+    const state=phase3Field('phase3RuntimeStatus');if(state)state.textContent=processStatus.toUpperCase();
     const info=phase3Field('phase3RuntimeInfo');if(info)info.textContent=(data.process?.pid?'PID '+data.process.pid+' · ':'')+(data.process?.startedAt||'Not started')+(data.settings?.reviewed?'':' · Settings review required');
     const running=['running','starting','stopping'].includes(data.process?.status||'');
     for(const button of card?.querySelectorAll('[data-phase3-action]')||[]) {
@@ -32711,7 +33638,19 @@ async function refreshPhase3Runtime() {
       button.disabled=action==='stop'?!running:(action==='start'?running:(action==='restart'?!running:(action==='build'||action==='test'?running:false)));
     }
     const open=phase3Field('phase3OpenProject');if(open)open.disabled=!(data.process?.previewUrl||data.settings?.externalUrl);
-  }catch(err){const status=phase3Field('phase3RuntimeStatus');if(status)status.textContent='Runtime unavailable';}
+  }catch(err){const status=phase3Field('phase3RuntimeStatus');if(status)status.textContent='Runtime unavailable';const badge=phase3Field('phase3RuntimeBadge');if(badge){badge.textContent='Runtime: Unavailable';badge.classList.remove('is-running','is-changing');}}
+}
+function openPhase3ProjectRuntime() {
+  const modal=phase3Field('phase3ProjectRuntimeModal');
+  if(!modal || !activeProject)return;
+  modal.hidden=false;
+  refreshPhase3Runtime().catch(()=>{});
+  phase3Field('phase3ProjectRuntimeClose')?.focus({preventScroll:true});
+}
+function closePhase3ProjectRuntime() {
+  const modal=phase3Field('phase3ProjectRuntimeModal');
+  if(modal)modal.hidden=true;
+  if(workModeTerminalPanelOpen)phase3Field('phase3RuntimeBadge')?.focus({preventScroll:true});
 }
 async function runPhase3ProcessAction(action) {
   if(!activeProject)return;
@@ -32760,16 +33699,24 @@ async function phase3BackupAction(action,name) {
   catch(err){if(box)box.textContent=String(err.message||err);}
 }
 for(const key of ['phase4BuilderBadge','phase4ObserverBadge'])document.getElementById(key)?.addEventListener('click',()=>openPhase3Settings());
-document.getElementById('phase4BuilderSelect')?.addEventListener('change',()=>{phase4RememberBuilderFields();phase4CurrentBuilderId=document.getElementById('phase4BuilderSelect').value;phase4RenderPrices()});
-document.getElementById('phase4ObserverSelect')?.addEventListener('change',()=>{phase4RememberObserverSettings();phase4CurrentObserverId=document.getElementById('phase4ObserverSelect').value;phase4RenderObserverContext()});
-document.getElementById('phase4BuilderContext')?.addEventListener('change',()=>{document.getElementById('phase4BuilderManualWrap').hidden=document.getElementById('phase4BuilderContext').value!=='manual'});
-phase3Field('phase3ObserverContext')?.addEventListener('change',()=>{phase3Field('phase3ObserverManualWrap').hidden=phase3Field('phase3ObserverContext').value!=='manual';});
-phase3Field('phase3SettingsClose')?.addEventListener('click',closePhase3Settings);
-phase3Field('phase3SettingsCancel')?.addEventListener('click',closePhase3Settings);
+document.getElementById('phase4BuilderSelect')?.addEventListener('change',()=>{phase4RememberBuilderFields();phase4CurrentBuilderId=document.getElementById('phase4BuilderSelect').value;phase4RenderPrices();phase3WizardSaveDraft();});
+document.getElementById('phase4ObserverSelect')?.addEventListener('change',()=>{phase4RememberObserverSettings();phase4CurrentObserverId=document.getElementById('phase4ObserverSelect').value;phase4RenderObserverContext();phase3WizardSaveDraft();});
+document.getElementById('phase4BuilderContext')?.addEventListener('change',()=>phase3ContextChanged('phase4BuilderContext','phase4BuilderManual','phase4BuilderManualWrap'));
+phase3Field('phase3ObserverContext')?.addEventListener('change',()=>phase3ContextChanged('phase3ObserverContext','phase3ObserverManual','phase3ObserverManualWrap'));
+phase3Field('phase3RestoreDefaults')?.addEventListener('click',phase3WizardConfirmRestoreDefaults);
+phase3Field('phase3SettingsClose')?.addEventListener('click',()=>closePhase3Settings());
+phase3Field('phase3SettingsCancel')?.addEventListener('click',()=>closePhase3Settings());
 phase3Field('phase3SettingsSave')?.addEventListener('click',savePhase3RuntimeSettings);
+phase3Field('phase3RuntimeModal')?.addEventListener('input',phase3WizardSaveDraft);
+phase3Field('phase3RuntimeModal')?.addEventListener('change',()=>{phase4PricingAvailability();phase3WizardSaveDraft();});
+phase3Field('phase4PricingOptional')?.addEventListener('toggle',phase3WizardSaveDraft);
+phase3Field('phase3WizardBack')?.addEventListener('click',()=>phase3WizardShowStep(phase3WizardStep-1));
+phase3Field('phase3WizardNext')?.addEventListener('click',phase3WizardNext);
 phase3Field('phase3ObserverPermissions')?.addEventListener('click',()=>openPhase2Settings(true));
-phase3Field('workModeRuntimeBtn')?.addEventListener('click',()=>openPhase3Settings());
-phase3Field('phase3ShowSettings')?.addEventListener('click',()=>openPhase3Settings());
+phase3Field('phase3RuntimeBadge')?.addEventListener('click',openPhase3ProjectRuntime);
+phase3Field('phase3ProjectRuntimeClose')?.addEventListener('click',closePhase3ProjectRuntime);
+phase3Field('phase3ProjectRuntimeModal')?.addEventListener('click',event=>{if(event.target===phase3Field('phase3ProjectRuntimeModal'))closePhase3ProjectRuntime();});
+phase3Field('phase3ShowSettings')?.addEventListener('click',()=>{closePhase3ProjectRuntime();openPhase3Settings();});
 phase3Field('phase3RuntimeCard')?.addEventListener('click',event=>{const button=event.target.closest('[data-phase3-action]');if(button)runPhase3ProcessAction(button.dataset.phase3Action);});
 phase3Field('phase3OpenProject')?.addEventListener('click',()=>{const url=phase3ProcessInfo?.previewUrl||phase3ProjectSettings?.externalUrl;if(url)window.open(url,'_blank','noopener,noreferrer');});
 phase3Field('phase3ViewLogs')?.addEventListener('click',phase3ShowLogs);
@@ -32786,13 +33733,26 @@ let phase5PublicCertificateInfo = null;
 let phase5GeneratedCertificate=null;
 const phase5Elem = id => document.getElementById(id);
 function phase5Status(id, value) { const el = phase5Elem(id); if (el) el.textContent = String(value || ''); }
+let phase5WizardStep=0;
+const phase5WizardNames=['Notification preferences','Devices & browser push'];
+function phase5WizardShowStep(step){
+  phase5WizardStep=Math.max(0,Math.min(1,Number(step)||0));
+  for(const section of document.querySelectorAll('[data-phase5-wizard-step]'))section.hidden=Number(section.dataset.phase5WizardStep)!==phase5WizardStep;
+  const count=phase5Elem('phase5WizardCount'),name=phase5Elem('phase5WizardName');
+  if(count)count.textContent='Step '+(phase5WizardStep+1)+' of 2';if(name)name.textContent=phase5WizardNames[phase5WizardStep];
+  const bars=phase5Elem('phase5WizardBars');if(bars)Array.from(bars.children).forEach((bar,i)=>bar.className=i<phase5WizardStep?'complete':(i===phase5WizardStep?'current':''));
+  phase5Elem('phase5WizardBack').hidden=phase5WizardStep===0;
+  phase5Elem('phase5WizardNext').hidden=phase5WizardStep===1;
+  phase5Elem('phase5NotificationsSave').hidden=phase5WizardStep!==1;
+  const body=phase5Elem('phase5WizardBody');if(body)body.scrollTop=0;
+}
 function phase5CloseNotifications() { const el = phase5Elem('phase5NotificationsModal'); if(el) el.hidden = true; returnAgenticPopup('notifications'); }
 async function phase5OpenNotifications() {
   if (!activeProject) return showToast('Select a project before configuring notifications.', 'warning', 3500);
   const modal = phase5Elem('phase5NotificationsModal'); if(!modal) return;
   enterAgenticChild('notifications','phase5NotificationsOpen');
   phase5Elem('phase5NotificationsClose').textContent=agenticPopupReturn?.child==='notifications'?'Back':'Close';
-  modal.hidden = false;
+  modal.hidden = false;phase5WizardShowStep(0);
   phase5Status('phase5NotificationsStatus', 'Loading project notification settings...');
   try {
     const p = await api('/api/phase5/notifications');
@@ -32824,7 +33784,7 @@ function phase5RenderNotifications(p) {
   } else if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
     phase5Status('phase5NotificationsStatus','This browser does not offer the required Web Push features.');
   } else {
-    phase5Status('phase5NotificationsStatus','Save preferences, then enable Push on this device. No notifications are sent unless enabled.');
+    phase5Status('phase5NotificationsStatus','You can save preferences or explicitly register this device; registration also saves the chosen event preferences.');
   }
 }
 function phase5PrefsRequest() {
@@ -32970,6 +33930,8 @@ phase5Elem('phase5NotificationsOpen')?.addEventListener('click',phase5OpenNotifi
 phase5Elem('phase5NotificationsCloseTop')?.addEventListener('click',phase5CloseNotifications);
 phase5Elem('phase5NotificationsClose')?.addEventListener('click',phase5CloseNotifications);
 phase5Elem('phase5NotificationsSave')?.addEventListener('click',phase5SavePreferences);
+phase5Elem('phase5WizardBack')?.addEventListener('click',()=>phase5WizardShowStep(phase5WizardStep-1));
+phase5Elem('phase5WizardNext')?.addEventListener('click',()=>phase5WizardShowStep(phase5WizardStep+1));
 phase5Elem('phase5RegisterDevice')?.addEventListener('click',phase5RegisterThisDevice);
 phase5Elem('phase5TestDevice')?.addEventListener('click',()=>phase5SendTest());
 phase5Elem('phase5CertificateCloseTop')?.addEventListener('click',phase5CloseCert);
@@ -33120,4 +34082,19 @@ phase5Elem('phase5CertificateHelpCopy')?.addEventListener('click',async()=>{try{
 
 <div aria-hidden="true" class="phonetics-modal" id="phoneticsModal"><div class="phonetics-backdrop" data-close-phonetics="true"></div><div aria-labelledby="phoneticsTitle" aria-modal="true" class="phonetics-dialog" role="dialog"><button aria-label="Close custom phonetics" class="modal-close-btn modal-close-floating" id="phoneticsCloseBtn" type="button">Close</button><div class="phonetics-head"><h3 id="phoneticsTitle">Custom Phonetics</h3><p>Edit the speech-only pronunciation library used by Kokoro. AgentGO’s displayed response is never changed.</p><div class="phonetics-path" id="phoneticsPath">system_prompts/phonetics.md</div></div><textarea aria-label="Custom phonetics rules" class="phonetics-editor" id="phoneticsEditor" maxlength="262144" spellcheck="false"></textarea><div aria-live="polite" class="phonetics-status" id="phoneticsStatus"></div><div class="phonetics-actions"><button class="phonetics-cancel" id="phoneticsCancelBtn" type="button">Cancel</button><button class="phonetics-save" id="phoneticsSaveBtn" type="button">Save Phonetics</button></div></div></div>
 <div aria-hidden="true" class="model-corrections-modal" id="modelCorrectionsModal"><div class="model-corrections-backdrop" data-close-model-corrections="true"></div><div aria-labelledby="modelCorrectionsTitle" aria-modal="true" class="model-corrections-dialog" role="dialog"><button aria-label="Close" class="modal-close-btn modal-close-floating" id="modelCorrectionsCloseBtn" type="button">Close</button><div class="model-corrections-head"><h3 id="modelCorrectionsTitle">Model Corrections</h3><p>These instructions help this model avoid previously detected Work Mode mistakes. They apply whenever this configured model is used as an AI Builder in Work Mode.</p><div class="model-corrections-path" id="modelCorrectionsPath"></div></div><div class="model-corrections-draft-box" id="modelCorrectionsDraftBox" hidden><p class="model-corrections-draft-copy">AgentGO detected a problem in this AI Builder’s response. Select a capable AI to draft a short instruction that may prevent this Builder from repeating the mistake.</p><div class="model-corrections-issue" id="modelCorrectionsIssue"></div><div class="model-corrections-observer-row"><label>Observer AI<select id="modelCorrectionsObserver"></select></label><button class="model-corrections-btn draft" id="modelCorrectionsDraftBtn" type="button">Draft correction</button></div></div><label class="model-corrections-editor-label" for="modelCorrectionsEditor">Work Mode Builder correction profile</label><textarea class="model-corrections-editor" id="modelCorrectionsEditor" maxlength="32768" placeholder="- Add concise, model-specific Work Mode correction rules here."></textarea><div aria-live="polite" class="model-corrections-status" id="modelCorrectionsStatus"></div><div class="model-corrections-actions"><button class="model-corrections-btn secondary" id="modelCorrectionsCancelBtn" type="button">Cancel</button><button class="model-corrections-btn primary" id="modelCorrectionsSaveBtn" type="button">Save corrections</button></div></div></div><div aria-hidden="true" class="settings-modal" id="settings-modal"><div class="settings-backdrop" data-close-settings="true"></div><div aria-labelledby="settings-title" aria-modal="true" class="settings-dialog" role="dialog"><button aria-label="Close" class="modal-close-btn modal-close-floating" id="settingsCloseX" type="button">Close</button><h3 id="settings-title">Model Settings</h3><p id="settings-copy">Edit the current project meta files for this model.</p><div class="settings-meta-tabs"><button class="meta-tab is-active" data-file="user_context.json" title="user_context.json" type="button">User</button><button class="meta-tab" data-file="ai_context.json" title="ai_context.json" type="button">AI Builder</button><button class="meta-tab" data-file="reviewer_context.json" title="reviewer_context.json" type="button">AI Reviewer</button></div><textarea class="meta-editor" id="metaEditor"></textarea><div class="meta-save-row"><button class="settings-close" id="settings-close" type="button">Cancel</button><button class="meta-save-btn" id="metaSaveBtn" type="button">Save Meta Files</button></div></div></div><script>function closeSettingsModal(){const modal=document.getElementById('settings-modal');if(!modal)return;restoreFocusBeforeHide(modal,lastFocusedBeforeSettingsModal||document.querySelector('.settings-btn'));modal.classList.remove('open');modal.setAttribute('aria-hidden','true');openSettingsModelId='';settingsMetaCache={};activeMetaTab='user_context.json';lastFocusedBeforeSettingsModal=null;}const metaSaveBtn=document.getElementById('metaSaveBtn');if(metaSaveBtn)metaSaveBtn.addEventListener('click',saveMetaFiles);const settingsCloseBtnInline=document.getElementById('settings-close');if(settingsCloseBtnInline)settingsCloseBtnInline.addEventListener('click',closeSettingsModal);const settingsCloseXInline=document.getElementById('settingsCloseX');if(settingsCloseXInline)settingsCloseXInline.addEventListener('click',closeSettingsModal);document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeSettingsModal();closeRiskModal();closeConfirmModal(false);closeModelEditor();closeDeleteModelModal();closeModelActionsMenu();closeMasterMindNamePopup();closeMasterMindModal();closeAgentGOPhonetics();closeModelCorrectionsModal();closeVideoJobsModal();closeMeshModelSettings({ restoreFocus: false });closeMeshViewerModal({ restoreFocus: false });closeMeshJobsModal();closeDeadDropPopover({ restoreFocus: false });}});</script><script src="/assets/yeti-stars.js"></script><script src="/assets/monitor.js"></script><script src="/assets/mail.js"></script><script>window.AgentGOStructuredExplorerBridge={selected:()=>Array.from(workModeSelectedFiles||[]).filter(path=>!!lockedWorkModePath(path)),read:async path=>{const safe=lockedWorkModePath(path);if(!safe||!/\.(?:json|ya?ml|xml)$/i.test(safe))throw new Error("Select a supported ProjectWork file.");const file=await api("/api/file?path="+encodeURIComponent(safe));if(!file||!file.isText||typeof file.content!=="string")throw new Error("ProjectWork file is not readable as text.");return {content:file.content,sizeBytes:Number(file.sizeBytes||0)};}};</script>
-<script>window.agentGO3DBridge={api:(url,opts)=>api(url,opts),project:()=>activeProject,raw:(rel)=>openWorkModeFile(workModeFullPathFromRelative(rel),{raw3D:true}),mode:()=>workMode3DEnabled,checkpoint:(on)=>{workMode3DEnabled=!!on;scheduleWorkModeLockSave();},toast:(s)=>showToast(s,'warning'),saved:async(rel,content)=>{const full=workModeFullPathFromRelative(rel);clearWorkModeDiffForPath(full,{render:false});if(workModeActiveFile?.path===full){workModeActiveFile.content=content;renderWorkModeActiveFile();}await loadWorkModeFileTree();showToast('3D file saved.');}};</script><script type="module" src="/assets/ag3-studio.mjs?v=526"></script></body></html>
+<script>window.agentGO3DBridge={api:(url,opts)=>api(url,opts),project:()=>activeProject,raw:(rel)=>openWorkModeFile(workModeFullPathFromRelative(rel),{raw3D:true}),mode:()=>workMode3DEnabled,checkpoint:(on)=>{workMode3DEnabled=!!on;scheduleWorkModeLockSave();},toast:(s)=>showToast(s,'warning'),saved:async(rel,content)=>{const full=workModeFullPathFromRelative(rel);clearWorkModeDiffForPath(full,{render:false});if(workModeActiveFile?.path===full){workModeActiveFile.content=content;renderWorkModeActiveFile();}await loadWorkModeFileTree();showToast('3D file saved.');}};</script><script type="module" src="/assets/ag3-studio.mjs?v=526"></script><link rel="stylesheet" href="/assets/computer-management.css?v=546"/>
+<script>
+window.AgentGOCMMBridge = {
+  api: (url, options) => api(url, options),
+  context: () => ({
+    project: String(activeProject || ''),
+    lease: String(agentGOActiveSessionId || ''),
+    terminalOpen: !!workModeTerminalPanelOpen,
+    cmmApprovalReady: !!(persistentAgenticSession?.computerManagement && persistentAgenticSession.project === activeProject && ['needs_input', 'paused', 'awaiting_approval', 'budget_paused', 'failed'].includes(persistentAgenticSession.status) && !isAnyWorkModeTabSending()),
+    busy: isAnyWorkModeTabSending() || !!(persistentAgenticSession?.project === activeProject && persistentAgenticNeedsAttention(persistentAgenticSession)) || !!(getWorkModeTerminalOwnerTab()?.agenticTaskId && getWorkModeTerminalOwnerTab()?.agenticWorkspace && !getWorkModeTerminalOwnerTab().agenticWorkspace.resolved)
+  }),
+  toast: (message, type) => showToast(message, type || 'warning', 4200)
+};
+</script>
+<script src="/assets/computer-management.js?v=546"></script>
+</body></html>

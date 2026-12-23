@@ -1,0 +1,121 @@
+/* CMM controls share the Terminal's visual language without adding a header row. */
+#workModeTerminalPanel #computerManagementModeBtn{flex:0 1 auto;appearance:none;border:1px solid rgba(215,224,239,.24);border-radius:999px;background:#363a43;color:#d8dce4;padding:6px 10px;font-family:inherit;font-size:12px;font-weight:800;line-height:1.25;white-space:nowrap;cursor:pointer;min-height:31px;}
+#workModeTerminalPanel #computerManagementModeBtn.is-on{color:#ffe89b;border-color:rgba(255,218,94,.62);background:rgba(215,169,35,.24);}
+#workModeTerminalPanel #computerManagementModeBtn:focus-visible{outline:2px solid #8fc7ff;outline-offset:3px;}
+#workModeTerminalPanel #computerManagementModeBtn:disabled{cursor:not-allowed;opacity:.60;}
+#workModeTerminalPanel .work-mode-terminal-title{flex-shrink:0;}
+#workModeTerminalPanel .work-mode-terminal-owner{max-width:190px;}
+#workModeTerminalPanel:has(#phase7DesktopQuickStop:not([hidden])) #phase3RuntimeBadge,.work-mode-main:has(#workModeCancelRequestBtn:not([hidden])) #workModeTerminalPanel #phase3RuntimeBadge{position:static;transform:none;}
+.cmm-modal{position:fixed;inset:0;z-index:2182;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:26px 112px 26px 24px;background:rgba(4,6,10,.73);backdrop-filter:blur(7px);}
+.cmm-modal[hidden],.cmm-modal [hidden]{display:none!important;}
+.cmm-dialog{box-sizing:border-box;display:flex;flex-direction:column;width:min(850px,100%);max-height:calc(100vh - 52px);max-height:calc(100dvh - 52px);min-width:0;overflow:hidden;border:1px solid rgba(255,226,124,.25);border-radius:20px;background:linear-gradient(180deg,#282b34,#171920);box-shadow:0 28px 70px rgba(0,0,0,.5);color:#f5f7fb;font:15px/1.5 system-ui,sans-serif;}
+.cmm-dialog *{box-sizing:border-box;}
+.cmm-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 18px;border-bottom:1px solid rgba(255,255,255,.10);flex:0 0 auto;min-width:0;}
+.cmm-dialog-head>div{min-width:0;}
+.cmm-dialog-head h2{font-size:17px;line-height:1.4;color:#ffe27c;margin:0;overflow-wrap:anywhere;}
+.cmm-dialog-head p{margin:3px 0 0;color:#bac4d4;font-size:12px;overflow-wrap:anywhere;}
+.cmm-close{display:flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;height:34px;padding:0;line-height:1;appearance:none;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font:22px/1 Arial,sans-serif;cursor:pointer;}
+.cmm-close:hover{background:rgba(255,255,255,.17);}
+.cmm-dialog-body{padding:18px 20px 22px;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;}
+.cmm-dialog-body section>p:first-child{margin-top:0;}
+.cmm-dialog h3{font-size:15px;margin:18px 0 9px;overflow-wrap:anywhere;}
+.cmm-dialog p{line-height:1.55;}
+.cmm-help{font-size:13px;color:#bdc6d4;}
+.cmm-message{padding:10px 12px;margin:0 0 16px;border-radius:10px;background:rgba(125,213,169,.10);border:1px solid rgba(125,213,169,.28);color:#b3eccf;overflow-wrap:anywhere;}
+.cmm-message.is-error{background:rgba(235,98,98,.09);border-color:rgba(235,98,98,.32);color:#ffc1c1;}
+.cmm-ack{display:flex;align-items:flex-start;gap:10px;margin-top:20px;padding:14px;border-radius:12px;background:rgba(255,226,124,.065);border:1px solid rgba(255,226,124,.20);cursor:pointer;}
+.cmm-ack input{flex:0 0 auto;margin-top:5px;accent-color:#f2cd62;}
+.cmm-actions,.cmm-approve-actions,.cmm-row-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:9px;}
+.cmm-actions{margin-top:22px;}
+.cmm-button{appearance:none;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.075);color:#f5f7fb;padding:9px 14px;font:750 13px/1.35 system-ui,sans-serif;cursor:pointer;}
+.cmm-button.primary{color:#ffe9a3;border-color:rgba(255,226,124,.40);background:rgba(255,226,124,.14);}
+.cmm-button.danger{color:#ffbebe;border-color:rgba(255,140,140,.25);}
+.cmm-button:hover{background:rgba(255,255,255,.13);}
+.cmm-button:disabled{opacity:.45;cursor:not-allowed;}
+.cmm-dialog :is(button,input,textarea,select,summary):focus-visible{outline:2px solid #91c8ff;outline-offset:2px;}
+.cmm-field{display:flex;flex-direction:column;gap:7px;margin:0 0 18px;font-weight:750;}
+.cmm-field .cmm-help{font-weight:400;margin-top:-5px;}
+.cmm-dialog :is(input:not([type=checkbox]),textarea,select){width:100%;min-width:0;max-width:100%;appearance:auto;border:1px solid #536079;border-radius:10px;background:#111a27;color:#f2f6ff;padding:10px 11px;font:14px/1.5 system-ui,sans-serif;}
+.cmm-dialog textarea{resize:vertical;font-family:ui-monospace,Consolas,monospace;}
+.cmm-library-tools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:16px 0 20px;}
+.cmm-search-label{flex:1 1 230px;min-width:0;}
+.cmm-count,.cmm-scope{display:inline-block;border-radius:99px;padding:3px 9px;background:rgba(154,183,224,.13);color:#c7ddff;font-size:12px;font-weight:700;}
+.cmm-count{margin-left:6px;}
+.cmm-empty{padding:22px 16px;color:#b4becb;text-align:center;border:1px dashed rgba(255,255,255,.18);border-radius:12px;}
+.cmm-grant{margin:9px 0;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.035);}
+.cmm-grant-summary{cursor:pointer;padding:13px 14px;overflow-wrap:anywhere;}
+.cmm-grant-summary strong{margin-right:10px;}
+.cmm-grant-summary .cmm-scope{vertical-align:middle;margin:2px 0;}
+.cmm-grant-body{padding:0 14px 14px;}
+.cmm-command-details{display:grid;grid-template-columns:145px minmax(0,1fr);gap:9px 13px;align-items:start;margin:12px 0 16px;font-size:13px;}
+.cmm-command-details>dt{color:#b6c2d3;font-weight:700;padding-top:3px;}
+.cmm-command-details>dd{margin:0;min-width:0;}
+.cmm-code{margin:0;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid rgba(255,255,255,.08);border-radius:7px;background:rgba(0,0,0,.24);padding:7px 9px;font:13px/1.5 ui-monospace,Consolas,monospace;color:#e4edf9;}
+.cmm-fingerprint summary{cursor:pointer;color:#bad8ff;}
+.cmm-fingerprint .cmm-code{margin-top:8px;}
+.cmm-grant-footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;}
+.cmm-pending-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;margin:8px 0;border:1px solid rgba(255,226,124,.2);border-radius:11px;}
+.cmm-pending-copy{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;}
+.cmm-pending-copy span{font-size:12px;color:#c5bd9d;}
+.cmm-review-reason{padding:11px 13px;border:1px solid rgba(141,188,239,.23);border-radius:9px;color:#cfddf1;background:rgba(111,168,229,.07);}
+.cmm-review-reason.is-sensitive{border-color:rgba(255,210,112,.38);color:#ffe8b4;background:rgba(255,210,112,.07);}
+.cmm-sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+@media(max-width:1400px){#workModeTerminalPanel #phase3RuntimeBadge{position:static;transform:none;}#workModeTerminalPanel .work-mode-terminal-head{flex-wrap:wrap;}#workModeTerminalPanel .work-mode-terminal-owner{max-width:none;flex:1 1 130px;}}
+@media(max-width:650px){.cmm-modal{padding:14px 104px 14px 12px;}.cmm-dialog{max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);border-radius:14px;}.cmm-dialog-head{padding:12px;}.cmm-dialog-body{padding:14px;}.cmm-command-details{grid-template-columns:minmax(0,1fr);gap:5px;}.cmm-command-details>dt:not(:first-child){margin-top:8px;}.cmm-pending-row{align-items:stretch;flex-direction:column;}.cmm-actions{justify-content:stretch;}.cmm-approve-actions{justify-content:stretch;width:100%;}.cmm-approve-actions .cmm-button{flex:1 1 auto;}}
+/* Host folder access and direct file review use one task-sized panel at a time. */
+.cmm-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.1);}
+.cmm-tabs .cmm-button{border-radius:10px;}
+.cmm-tabs .cmm-button.is-selected{color:#ffe9a3;border-color:rgba(255,226,124,.45);background:rgba(255,226,124,.14);}
+.cmm-folder-tools>.cmm-help{flex:1 1 220px;}
+.cmm-permission-options{display:grid;gap:12px;margin:16px 0;}
+.cmm-access-choice{display:flex;align-items:flex-start;gap:12px;padding:13px 15px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.035);border-radius:12px;cursor:pointer;}
+.cmm-access-choice input{flex:0 0 auto;width:17px;height:17px;accent-color:#f2cd62;margin:4px 0 0;}
+.cmm-access-choice>span{display:grid;gap:3px;}
+.cmm-access-choice:has(input:checked){border-color:rgba(255,226,124,.36);background:rgba(255,226,124,.055);}
+.cmm-directory{flex:1 1 150px;min-width:0;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Consolas,monospace;color:#cddcf0;}
+.cmm-file-list{border:1px solid rgba(255,255,255,.12);border-radius:12px;overflow:hidden;max-height:310px;overflow-y:auto;overscroll-behavior:contain;}
+.cmm-file-row{display:flex;gap:12px;align-items:center;min-height:44px;padding:6px 12px;background:rgba(255,255,255,.025);}
+.cmm-file-row+.cmm-file-row{border-top:1px solid rgba(255,255,255,.075);}
+.cmm-file-row:hover{background:rgba(255,255,255,.06);}
+.cmm-file-kind{flex:0 0 48px;color:#b5c4da;font-size:11px;font-weight:750;text-transform:uppercase;}
+.cmm-file-row .cmm-file-name{flex:1 1 auto;min-width:0;text-align:left;border:0;border-radius:5px;background:none;padding:3px 0;color:#dbeaff;overflow-wrap:anywhere;font:13px/1.45 ui-monospace,Consolas,monospace;}
+.cmm-file-size{flex:0 0 auto;color:#abb7ca;font-size:12px;font-variant-numeric:tabular-nums;}
+.cmm-open-path{display:flex;align-items:flex-end;gap:10px;margin-top:18px;}
+.cmm-open-path .cmm-field{flex:1 1 auto;margin:0;min-width:0;}
+.cmm-open-path .cmm-button{margin-bottom:3px;}
+.cmm-file-content{tab-size:2;white-space:pre;overflow:auto;min-height:190px;max-height:50vh;max-height:50dvh;}
+.cmm-file-content[readonly]{border-color:#3e4c61;color:#d7e3f4;background:#131923;}
+.cmm-activity-time{display:block;margin:5px 0 0;color:#aebcd0;font-size:12px;}
+#cmmEditorSize.is-error{color:#ffb5b5;}
+@media(max-width:650px){.cmm-tabs{gap:6px;}.cmm-tabs .cmm-button{flex:1 1 auto;padding:8px 9px;}.cmm-file-row{gap:7px;padding:6px 8px;}.cmm-file-kind{flex-basis:40px;font-size:10px;}.cmm-file-size{font-size:11px;}.cmm-open-path{flex-wrap:wrap;}.cmm-open-path .cmm-field{flex-basis:100%;}.cmm-open-path .cmm-button{margin-left:auto;}.cmm-file-content{min-height:160px;}}
+.cmm-message-actions{display:flex;justify-content:flex-end;margin:-5px 0 16px;}
+/* Native process snapshots and foreground progress stay in their own panels. */
+.cmm-host-tools{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin:12px 0;}
+.cmm-process-list{display:grid;gap:9px;max-height:46vh;max-height:46dvh;overflow:auto;overscroll-behavior:contain;}
+.cmm-process-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.035);}
+.cmm-process-copy{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;}
+.cmm-process-path{font:12px/1.45 ui-monospace,Consolas,monospace;color:#bdd2ec;overflow-wrap:anywhere;white-space:pre-wrap;}
+.cmm-process-row>.cmm-button{flex-shrink:0;}
+.cmm-force-option,.cmm-command-paths{border-top:1px solid rgba(255,255,255,.12);padding-top:14px;margin-top:22px;}
+.cmm-force-option>summary,.cmm-command-paths>summary{cursor:pointer;color:#b7c6db;font-weight:700;font-size:13px;}
+.cmm-force-option[open]>summary{color:#ffc1ba;}
+.cmm-number-field{max-width:360px;}
+.cmm-command-status{flex:1 1 230px;min-width:0;overflow-wrap:anywhere;font-size:14px;}
+.cmm-command-output{max-height:42vh;max-height:42dvh;min-height:100px;overflow:auto;overscroll-behavior:contain;margin:0;padding:12px;border:1px solid #3b4a60;border-radius:10px;background:#0e1520;color:#d5e6f7;font:12px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;}
+.cmm-timeout-section{border-top:1px solid rgba(255,255,255,.12);margin-top:20px;padding-top:6px;}
+.cmm-timeout-section .cmm-open-path{max-width:420px;}
+@media(max-width:650px){.cmm-process-row{flex-wrap:wrap;gap:10px;padding:11px;}.cmm-process-copy{flex:1 1 100%;}.cmm-process-row>.cmm-button{margin-left:auto;}.cmm-host-tools{justify-content:stretch;}.cmm-host-tools .cmm-button{flex:1 1 auto;}.cmm-number-field{max-width:100%;}.cmm-command-output{font-size:11px;}}
+/* Network reviews and log controls keep each panel focused on one decision. */
+.cmm-endpoint-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.cmm-endpoint-grid>.cmm-field{min-width:0;}
+.cmm-log-filters{padding:12px 14px;margin:0 0 18px;border:1px solid rgba(255,255,255,.12);border-radius:11px;background:rgba(255,255,255,.025);}
+.cmm-log-filters>summary{cursor:pointer;color:#bed3ee;font-weight:700;font-size:13px;}
+.cmm-log-filters[open]>summary{margin-bottom:16px;}
+.cmm-log-filters .cmm-field{margin-bottom:8px;}
+.cmm-log-filters>.cmm-help{margin-bottom:0;}
+.cmm-log-navigation{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-top:8px;}
+.cmm-log-navigation>span{flex:1 1 130px;text-align:center;}
+.cmm-diagnostic-retention{margin-top:22px;}
+#cmmCommandNetworkFields>.cmm-endpoint-grid{margin-top:16px;}
+#cmmCommandNetworkList:empty{display:none;}
+@media(max-width:650px){.cmm-endpoint-grid{grid-template-columns:minmax(0,1fr);gap:0;}.cmm-log-navigation{gap:7px;}.cmm-log-navigation>span{flex-basis:100%;order:-1;text-align:left;}.cmm-log-navigation>.cmm-button{flex:1 1 auto;}}

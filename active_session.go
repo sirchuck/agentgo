@@ -180,6 +180,7 @@ func (a *App) rotateActiveSession(projectName string) (activeSessionFile, error)
 	if err := a.persistActiveSession(session); err != nil {
 		return activeSessionFile{}, err
 	}
+	a.resetComputerManagementSession()
 	a.resetActiveSessionMismatchDiagnostics()
 	return session, nil
 }
@@ -191,12 +192,16 @@ func (a *App) setBrowserSessionProjectLocked(project string) (activeSessionFile,
 	if !ok {
 		return a.rotateActiveSession(project)
 	}
+	projectChanged := session.ActiveProject != strings.TrimSpace(project)
 	session.ActiveProject = strings.TrimSpace(project)
 	session.ActiveAIIDs = []string{}
 	session.Observer = activeSessionObserver{}
 	session.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
 	if err := a.persistActiveSession(session); err != nil {
 		return activeSessionFile{}, err
+	}
+	if projectChanged {
+		a.resetComputerManagementSession()
 	}
 	return session, nil
 }
@@ -428,6 +433,7 @@ func (a *App) transferPersistentBrowserSessionLocked() (activeSessionFile, error
 	if err = a.persistActiveSession(session); err != nil {
 		return activeSessionFile{}, err
 	}
+	a.resetComputerManagementSession()
 	a.resetActiveSessionMismatchDiagnostics()
 	a.logf("system", "info", "Authenticated browser acquired persistent session; lease=%s project=%q", activeSessionFingerprint(id), project)
 	return session, nil

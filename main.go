@@ -329,9 +329,14 @@ type App struct {
 	modelActivitySessionID      string
 	modelActivitySessionCalls   int
 	persistentAgenticMu         sync.Mutex
+	computerManagementMu        sync.Mutex
+	computerManagementState     computerManagementState
+	cmmCommandMu                sync.Mutex
+	cmmCommandRuntime           *cmmCommandRuntime
 	phase7DesktopMu             sync.Mutex
 	phase7DesktopRunning        bool
 	phase7DesktopInputAllowed   bool
+	phase7DesktopControlActive  bool
 	phase7DesktopCancel         context.CancelFunc
 	phase7DesktopState          phase7DesktopState
 	phase2BrowserMu             sync.Mutex
@@ -1523,6 +1528,7 @@ type workModeSessionState struct {
 
 type workModeSessionRequest struct {
 	Action          string `json:"action"`
+	Project         string `json:"project,omitempty"`
 	WorkerModelID   string `json:"workerModelId,omitempty"`
 	ObserverModelID string `json:"observerModelId,omitempty"`
 	ObserverReview  bool   `json:"observerReview,omitempty"`
@@ -3061,6 +3067,9 @@ func main() {
 	}
 	configPath := "config.json"
 	modelsPath := "models.json"
+	if err := initializeUserConfiguration(configPath, modelsPath); err != nil {
+		log.Fatalf("configuration setup error: %v", err)
+	}
 	modelNamesPath := "model_names.json"
 	releasePath := "version.json"
 	if err := ensureWebSecurityConfigFields(configPath); err != nil {
@@ -3211,6 +3220,14 @@ func main() {
 	mux.HandleFunc("/api/work-mode/agentic-desktop/stop", app.withWorkModeRecovery("/api/work-mode/agentic-desktop/stop", app.handlePhase7DesktopStop))
 	mux.HandleFunc("/api/work-mode/agentic-run/status", app.withWorkModeRecovery("/api/work-mode/agentic-run/status", app.handlePersistentAgenticStatus))
 	mux.HandleFunc("/api/work-mode/agentic-run/start", app.withWorkModeRecovery("/api/work-mode/agentic-run/start", app.handlePersistentAgenticStart))
+	mux.HandleFunc("/api/work-mode/computer-management", app.withWorkModeRecovery("/api/work-mode/computer-management", app.handleComputerManagement))
+	mux.HandleFunc("/api/work-mode/computer-management/commands", app.withWorkModeRecovery("/api/work-mode/computer-management/commands", app.handleComputerManagementCommands))
+	mux.HandleFunc("/api/work-mode/computer-management/network", app.withWorkModeRecovery("/api/work-mode/computer-management/network", app.handleComputerManagementNetwork))
+	mux.HandleFunc("/api/work-mode/computer-management/host", app.withWorkModeRecovery("/api/work-mode/computer-management/host", app.handleComputerManagementHost))
+	mux.HandleFunc("/api/work-mode/computer-management/folders", app.withWorkModeRecovery("/api/work-mode/computer-management/folders", app.handleComputerManagementFolders))
+	mux.HandleFunc("/api/work-mode/computer-management/files", app.withWorkModeRecovery("/api/work-mode/computer-management/files", app.handleComputerManagementFiles))
+	mux.HandleFunc("/api/work-mode/computer-management/activity", app.withWorkModeRecovery("/api/work-mode/computer-management/activity", app.handleComputerManagementActivity))
+	mux.HandleFunc("/api/work-mode/computer-management/activity-settings", app.withWorkModeRecovery("/api/work-mode/computer-management/activity-settings", app.handleComputerManagementActivitySettings))
 	mux.HandleFunc("/api/work-mode/runtime/settings", app.withWorkModeRecovery("/api/work-mode/runtime/settings", app.handlePhase3Settings))
 	mux.HandleFunc("/api/work-mode/agentic-project/settings", app.withWorkModeRecovery("/api/work-mode/agentic-project/settings", app.handlePhase4Settings))
 	mux.HandleFunc("/api/work-mode/runtime/process", app.withWorkModeRecovery("/api/work-mode/runtime/process", app.handlePhase3Runtime))
@@ -8171,6 +8188,15 @@ func (a *App) handleWorkModeTranscriptExport(w http.ResponseWriter, r *http.Requ
 }
 
 func (a *App) handleWorkModeSession(w http.ResponseWriter, r *http.Request) {
+	// Work Session reset and CMM activation must not race. The browser lease can
+	// remain unchanged while the logical Work Session (and its grants) resets.
+	if r.Method == http.MethodPost {
+		a.sessionResetMu.Lock()
+		defer a.sessionResetMu.Unlock()
+		if !a.requireActiveSessionMatch(w, r) {
+			return
+		}
+	}
 	switch r.Method {
 	case http.MethodGet:
 		projectName, err := a.requireActiveProject()
@@ -8206,6 +8232,11 @@ func (a *App) handleWorkModeSession(w http.ResponseWriter, r *http.Request) {
 			action = "start"
 		}
 		if action == "clear" {
+			if req.Project != projectName {
+				http.Error(w, "Project changed. Reload the session before resetting it.", http.StatusConflict)
+				return
+			}
+			a.resetComputerManagementSession()
 			a.mu.Lock()
 			if a.workModeSessionsByProject != nil {
 				delete(a.workModeSessionsByProject, projectName)
@@ -13899,6 +13930,7 @@ func (a *App) handleStop(w http.ResponseWriter, r *http.Request) {
 	if err := a.syncActiveSessionFromRuntime(); err != nil {
 		a.logf("system", "warn", "Could not persist active session after Emergency Stop: %v", err)
 	}
+	a.cmmEmergencyStop(activeProject)
 	a.logf("system", "warn", "Emergency stop triggered. Canceled %d request(s). Risk mode active=%v reset_runtime_contexts=%d active_models_deactivated=true", count, wasRisk, resetCount)
 	if wasRisk {
 		a.logRiskf("system", "warn", "RISK MODE ENDED: Emergency Stop canceled %d active request(s)", count)
@@ -23652,6 +23684,7 @@ func (a *App) resetBrowserSessionLocked(diag sessionResetDiagnostics, establishN
 	if err := a.resetWorkModeUsage(); err != nil {
 		return activeSessionFile{}, nil, workModeUsageError(err)
 	}
+	a.resetComputerManagementSession()
 	activeProjectBefore := a.activeProject()
 	a.clearLogs()
 	if diag.Reason == "" {

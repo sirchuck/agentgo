@@ -75,7 +75,7 @@ func TestReleaseBuildIncludesRequiredRuntimeFiles(t *testing.T) {
 	}
 
 	copyFile("build_agentgo_all_platforms.sh", filepath.Join(root, "build_agentgo_all_platforms.sh"), 0o755)
-	for _, name := range []string{"version.json", "model_names.json", "README.md"} {
+	for _, name := range []string{"version.json", "model_names.json", "README.md", "config.example.json", "models.example.json"} {
 		copyFile(name, filepath.Join(root, name), 0o644)
 	}
 	if err := os.WriteFile(filepath.Join(root, "dummy.go"), []byte("package main\nfunc main() {}\n"), 0o644); err != nil {
@@ -189,7 +189,7 @@ printf 'fake binary\n' > "$out"
 
 	dist := filepath.Join(root, "dist")
 	for _, name := range []string{
-		"README.md", "version.json", "model_names.json", "config.json", "models.json",
+		"README.md", "version.json", "model_names.json", "config.example.json", "models.example.json",
 		"agentgo-windows-amd64.exe", "agentgo-linux-amd64", "agentgo-linux-arm64", "agentgo-macos-arm64", "agentgo-macos-amd64",
 	} {
 		info, err := os.Stat(filepath.Join(dist, name))
@@ -206,19 +206,37 @@ printf 'fake binary\n' > "$out"
 			t.Fatalf("required release directory %s missing", dir)
 		}
 	}
-	configData, err := os.ReadFile(filepath.Join(dist, "config.json"))
+	configData, err := os.ReadFile(filepath.Join(dist, "config.example.json"))
 	if err != nil {
 		t.Fatalf("read generated config.json: %v", err)
 	}
 	var publicConfig map[string]any
 	if err := json.Unmarshal(configData, &publicConfig); err != nil {
-		t.Fatalf("generated config.json is invalid JSON: %v", err)
+		t.Fatalf("release config.example.json is invalid JSON: %v", err)
 	}
 	if password, ok := publicConfig["password"]; !ok || password != "" {
-		t.Fatalf("generated config.json password = %#v, want empty string", password)
+		t.Fatalf("release config.example.json password = %#v, want empty string", password)
 	}
 	if failedCount, ok := publicConfig["failed_password_count"]; !ok || failedCount != float64(0) {
-		t.Fatalf("generated config.json failed_password_count = %#v, want 0", failedCount)
+		t.Fatalf("release config.example.json failed_password_count = %#v, want 0", failedCount)
+	}
+	if bindHost, _ := publicConfig["bind_host"].(string); bindHost != "127.0.0.1" {
+		t.Fatalf("release default bind_host = %q, want local-only 127.0.0.1", bindHost)
+	}
+	modelsData, err := os.ReadFile(filepath.Join(dist, "models.example.json"))
+	if err != nil {
+		t.Fatalf("read models.example.json: %v", err)
+	}
+	var publicModels struct {
+		Models []json.RawMessage `json:"models"`
+	}
+	if err := json.Unmarshal(modelsData, &publicModels); err != nil || len(publicModels.Models) != 0 {
+		t.Fatalf("release models.example.json must have an empty model list: %v", err)
+	}
+	for _, active := range []string{"config.json", "models.json"} {
+		if _, err := os.Stat(filepath.Join(dist, active)); !os.IsNotExist(err) {
+			t.Fatalf("release must not contain active user config %s (err=%v)", active, err)
+		}
 	}
 	for _, item := range []struct{ platform, helper, library string }{
 		{"windows-amd64", "kokoro-helper.exe", "onnxruntime.dll"},

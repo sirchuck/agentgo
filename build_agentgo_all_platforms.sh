@@ -6,7 +6,8 @@ set -euo pipefail
 #
 # Output: a flat, ready-to-run dist/ folder containing all platform
 # executables plus clean public runtime files. The script intentionally
-# generates clean config.json and models.json instead of copying local files.
+# ships clean config.example.json and models.example.json only.
+# AgentGO creates active config.json and models.json on first startup.
 #
 # Kokoro Phase 5:
 #   - AgentGO itself remains a normal CGO-free Go 1.20 module.
@@ -29,8 +30,7 @@ ONNXRUNTIME_BASE_URL="${AGENTGO_ONNXRUNTIME_BASE_URL:-https://github.com/microso
 ONNXRUNTIME_CACHE_DIR="${AGENTGO_KOKORO_RUNTIME_CACHE:-${XDG_CACHE_HOME:-${HOME:-.}/.cache}/agentgo/onnxruntime/${ONNXRUNTIME_VERSION}}"
 
 REQUIRED_RUNTIME_DIRS=("templates" "assets" "system_prompts")
-REQUIRED_RUNTIME_FILES=("version.json" "model_names.json" "README.md")
-GENERATED_RUNTIME_FILES=("config.json" "models.json")
+REQUIRED_RUNTIME_FILES=("version.json" "model_names.json" "README.md" "config.example.json" "models.example.json")
 REQUIRED_RELEASE_BINARIES=(
   "${APP_NAME}-windows-amd64.exe"
   "${APP_NAME}-linux-amd64"
@@ -121,42 +121,8 @@ for file in "${REQUIRED_RUNTIME_FILES[@]}"; do
   cp "$file" "$DIST_DIR/$file"
 done
 
-echo "Writing clean public config.json..."
-cat > "$DIST_DIR/config.json" <<'JSON'
-{
-  "agentgo_file": "config",
-  "file_version": 1,
-  "password": "",
-  "failed_password_count": 0,
-  "bind_host": "127.0.0.1",
-  "http_port": 5226,
-  "https_port": 0,
-  "tls_cert_file": "",
-  "tls_key_file": "",
-  "work_root": "work",
-  "max_response_history": 50,
-  "risk_mode_max_iterations": 10,
-  "outfit_run_retention": 50,
-  "auto_merge_single_builder_waves": true,
-  "prompt_version": 1,
-  "wiretap": {
-    "max_wiretap_entries": 200,
-    "default_runtime_slice_entries": 75,
-    "max_runtime_slice_entries": 150
-  }
-}
-JSON
-
-echo "Writing clean public models.json..."
-cat > "$DIST_DIR/models.json" <<'JSON'
-{
-  "agentgo_file": "models",
-  "file_version": 1,
-  "schema_version": 1,
-  "top_id": 0,
-  "models": []
-}
-JSON
+# Active config.json and models.json are intentionally absent from releases.
+# Users may copy updates over an existing installation without resetting settings.
 
 version_at_least() {
   local version="$1"
@@ -326,7 +292,7 @@ for dir in "${REQUIRED_RUNTIME_DIRS[@]}"; do
     exit 1
   fi
 done
-for file in "${REQUIRED_RUNTIME_FILES[@]}" "${GENERATED_RUNTIME_FILES[@]}"; do
+for file in "${REQUIRED_RUNTIME_FILES[@]}"; do
   if [[ ! -s "$DIST_DIR/$file" ]]; then
     echo "ERROR: Release audit failed; runtime file missing or empty in dist: $file"
     exit 1
@@ -349,6 +315,10 @@ for target in "${KOKORO_RUNTIME_TARGETS[@]}"; do
     exit 1
   fi
 done
+if [[ -e "$DIST_DIR/config.json" || -e "$DIST_DIR/models.json" ]]; then
+  echo "ERROR: Release audit failed; active user configuration must not be distributed."
+  exit 1
+fi
 echo "Release audit passed."
 
 echo
@@ -363,8 +333,8 @@ ls -lh "$DIST_DIR"/${APP_NAME}-* 2>/dev/null || true
 
 echo
 echo "Included runtime files:"
-echo "  config.json        clean public default"
-echo "  models.json        clean empty model list"
+echo "  config.example.json  clean public defaults (first-run template)"
+echo "  models.example.json  clean empty model list (first-run template)"
 echo "  version.json"
 echo "  model_names.json"
 echo "  README.md          in-app README / pumpkin notes content"
@@ -382,5 +352,6 @@ else
 fi
 echo
 echo "Private/runtime data intentionally not included:"
+echo "  config.json, models.json (active user files)"
 echo "  work/, projects, outfits, mastermind data, video_jobs, mesh_jobs, logs, local models/config secrets"
 echo
